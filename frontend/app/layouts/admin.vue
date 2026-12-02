@@ -100,7 +100,7 @@ const developerLinks: SidebarLinks = [
       {
         icon: $globals.icons.autoFix,
         to: "/admin/debug/ai-providers",
-        title: i18n.t("admin.ai-providers"),
+        title: i18n.t("nimi.models"),
         restricted: true,
       },
       {

@@ -36,9 +36,6 @@
           <GroupAIProviderSettingsEditor
             v-if="group.aiProviderSettings"
             v-model="group.aiProviderSettings"
-            @create="handleCreateProvider"
-            @update="handleUpdateProvider"
-            @delete="handleDeleteProvider"
           />
         </v-card-text>
       </v-card>
@@ -66,7 +63,6 @@ import GroupAIProviderSettingsEditor from "~/components/Domain/Group/GroupAIProv
 import GroupAIPromptEditor from "~/components/Domain/Group/GroupAIPromptEditor.vue";
 import { useAdminApi } from "~/composables/api";
 import { alert } from "~/composables/use-toast";
-import type { AIProviderCreate, AIProviderUpdate } from "~/lib/api/types/group";
 import type { VForm } from "vuetify/components";
 
 definePageMeta({
@@ -87,7 +83,7 @@ const adminApi = useAdminApi();
 
 const userError = ref(false);
 
-const { data: group, refresh } = useLazyAsyncData(`get-household-${groupId.value}`, async () => {
+const { data: group } = useLazyAsyncData(`get-household-${groupId.value}`, async () => {
   if (!groupId.value) {
     return null;
   }
@@ -105,7 +101,11 @@ async function handleSubmit() {
     return;
   }
 
-  const { response, data } = await adminApi.groups.updateOne(group.value.id, group.value);
+  const { aiProviderSettings, ...details } = group.value;
+  const { response, data } = await adminApi.groups.updateOne(group.value.id, {
+    ...details,
+    aiProviderSettings: aiProviderSettings && { enrichNonAiImports: aiProviderSettings.enrichNonAiImports },
+  });
   if (response?.status === 200 && data) {
     if (group.value.slug !== data.slug) {
       // the slug updated, which invalidates the nav URLs
@@ -116,42 +116,6 @@ async function handleSubmit() {
   }
   else {
     alert.error(i18n.t("settings.settings-update-failed"));
-  }
-}
-
-async function handleCreateProvider(data: AIProviderCreate) {
-  if (!group.value) return;
-  const result = await adminApi.aiProviders.createProvider(group.value.id, data);
-  if (result.data) {
-    await refresh();
-    alert.success(i18n.t("group.ai-provider-settings.provider-created"));
-  }
-  else {
-    alert.error(i18n.t("group.ai-provider-settings.provider-create-failed"));
-  }
-}
-
-async function handleUpdateProvider(id: string, data: AIProviderUpdate) {
-  if (!group.value) return;
-  const result = await adminApi.aiProviders.updateProvider(group.value.id, id, data);
-  if (result.data) {
-    await refresh();
-    alert.success(i18n.t("group.ai-provider-settings.provider-updated"));
-  }
-  else {
-    alert.error(i18n.t("group.ai-provider-settings.provider-update-failed"));
-  }
-}
-
-async function handleDeleteProvider(id: string) {
-  if (!group.value) return;
-  const result = await adminApi.aiProviders.deleteProvider(group.value.id, id);
-  if (result.data) {
-    await refresh();
-    alert.success(i18n.t("group.ai-provider-settings.provider-deleted"));
-  }
-  else {
-    alert.error(i18n.t("group.ai-provider-settings.provider-delete-failed"));
   }
 }
 </script>

@@ -23,7 +23,7 @@
             {{ $t('admin.brute') }}
           </v-btn>
           <v-btn value="openai">
-            {{ $t('admin.ai-providers') }}
+            {{ $t('nimi.models') }}
           </v-btn>
         </v-btn-toggle>
         <v-spacer />

@@ -176,5 +176,12 @@ dev/code-generation/openapi.json
 .dev.env
 frontend/eslint.config.deprecated.js
 
+# Nimi development resources, generated Host and release output
+/.nimi/local/
+/dist-electron/
+/dist-electron-package/
+/dist-web/
+/nimi-web-*.zip
+
 # Playwright MCP screenshots, snapshots, and console logs
 .playwright-mcp/

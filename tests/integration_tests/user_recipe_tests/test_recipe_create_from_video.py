@@ -9,8 +9,8 @@ import mealie.services.openai.transcription as transcription_module
 import mealie.services.scraper.recipe_scraper as recipe_scraper_module
 from mealie.core import exceptions
 from mealie.pkgs.safehttp.fetch import FetchResult
-from mealie.schema.group.ai_providers import AIProviderCreate, AIProviderSettingsUpdate
 from mealie.schema.openai.recipe import OpenAIRecipe, OpenAIRecipeIngredient, OpenAIRecipeInstruction
+from mealie.services.nimi_kitchen import selections
 from mealie.services.openai import OpenAIService
 from mealie.services.scraper.scraper_strategies import RecipeScraperOpenAITranscription
 from tests.utils import api_routes
@@ -34,23 +34,15 @@ def video_scraper_setup(monkeypatch: pytest.MonkeyPatch, unique_user: TestUser):
     # Restrict to only the video scraper so other strategies don't interfere
     monkeypatch.setattr(recipe_scraper_module, "DEFAULT_SCRAPER_STRATEGIES", [RecipeScraperOpenAITranscription])
 
-    provider = unique_user.repos.group_ai_providers.create(
-        AIProviderCreate(name=random_string(), model="gpt-4o", api_key="test-key")
-    )
-    unique_user.repos.group_ai_provider_settings.update(
-        unique_user.repos.group_id,
-        AIProviderSettingsUpdate(
-            default_provider_id=provider.id,
-            audio_provider_id=provider.id,
-            image_provider_id=None,
-        ),
-    )
+    token = selections.set(frozenset({"text", "audio"}))
 
     # Prevent any real HTTP calls during scraping
     async def mock_resilient_fetch(url: str) -> FetchResult:
         return FetchResult(b"<html></html>", 200, url, httpx.Headers(), "utf-8")
 
     monkeypatch.setattr(recipe_scraper_module, "resilient_fetch", mock_resilient_fetch)
+    yield
+    selections.reset(token)
 
 
 def test_create_recipe_from_video(
@@ -132,10 +124,7 @@ def test_create_recipe_from_video_transcription_disabled(
     monkeypatch: pytest.MonkeyPatch,
     unique_user: TestUser,
 ):
-    unique_user.repos.group_ai_provider_settings.update(
-        unique_user.repos.group_id,
-        AIProviderSettingsUpdate(default_provider_id=None, audio_provider_id=None, image_provider_id=None),
-    )
+    selections.set(frozenset())
 
     r = api_client.post(api_routes.recipes_create_url, json={"url": VIDEO_URL}, headers=unique_user.token)
     assert r.status_code == 400

@@ -1,8 +1,9 @@
+import sys
 from datetime import timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import jwt
-import ldap
 import pytest
 from fastapi import HTTPException
 from pytest import MonkeyPatch
@@ -14,7 +15,6 @@ from mealie.core.security.providers.credentials_provider import (
     CredentialsProvider,
     CredentialsRequest,
 )
-from mealie.core.security.providers.ldap_provider import LDAPProvider
 from mealie.db.db_setup import session_context
 from mealie.db.models.users.users import AuthMethod
 from mealie.repos.repository_factory import AllRepositories
@@ -22,6 +22,13 @@ from mealie.routes.utility_routes import download_file
 from mealie.schema.user.auth import CredentialsRequestForm
 from mealie.schema.user.user import PrivateUser
 from tests.utils import random_string
+
+try:
+    import ldap
+except ModuleNotFoundError as exc:
+    if sys.platform != "win32" or exc.name != "ldap":
+        raise
+    ldap = None  # The Desktop kitchen doesn't provision a directory on Windows.
 
 
 class LdapConnMock:
@@ -106,6 +113,8 @@ class LdapConnMock:
 
 
 def setup_env(monkeypatch: MonkeyPatch, **kwargs):
+    if ldap is None:
+        pytest.skip("Directory auth requires the optional Windows OpenLDAP extension")
     user = random_string(10)
     mail = random_string(10)
     name = random_string(10)
@@ -224,6 +233,8 @@ async def test_download_file_security_restrictions():
 
 
 def get_provider(session, username: str, password: str):
+    from mealie.core.security.providers.ldap_provider import LDAPProvider
+
     request_data = CredentialsRequest(username=username, password=password)
     return LDAPProvider(session, request_data)
 
@@ -375,6 +386,15 @@ def test_ldap_admin_filter_searches_as_query_account(monkeypatch: MonkeyPatch):
 
     assert result
     assert result.admin
+
+
+def test_configured_ldap_never_falls_back_to_password_login_without_driver(monkeypatch: MonkeyPatch):
+    monkeypatch.delitem(sys.modules, "mealie.core.security.providers.ldap_provider", raising=False)
+    monkeypatch.setitem(sys.modules, "ldap", None)
+    monkeypatch.setattr("mealie.core.security.security.get_app_settings", lambda: SimpleNamespace(LDAP_ENABLED=True))
+    with session_context() as session, pytest.raises(HTTPException) as exc:
+        security.get_auth_provider(session, CredentialsRequestForm("username", "password", False))
+    assert exc.value.status_code == 503
 
 
 def test_ldap_disabled(monkeypatch: MonkeyPatch):

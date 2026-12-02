@@ -1,0 +1,21 @@
+{
+  "nimi": {
+    "link-browser": "连接浏览器",
+    "link-help": "输入 Mealie 网页上显示的验证码，允许该 Nimi 来源使用你已登录的厨房查看食谱、安排晚餐和购物。不要批准他人发来的验证码。",
+    "code": "浏览器验证码",
+    "approve": "允许访问",
+    "revoke": "断开所有浏览器",
+    "linked": "已允许。请返回浏览器检查授权。",
+    "revoked": "已取消浏览器访问。",
+    "models": "厨房模型",
+    "connected": "已连接",
+    "disconnected": "未连接",
+    "text-required": "如需用 AI 导入食谱，请在 Nimi Home 为 Mealie 选择文本模型。",
+    "image-required": "如需导入食谱照片，请在 Nimi Home 为 Mealie 选择支持图像输入的文本模型。",
+    "import-sources": "从笔记、文档或链接导入",
+    "import-documents-description": "粘贴食谱笔记、上传文档或添加链接。Mealie 会把这些内容整理成一份食谱。",
+    "import-url-without-audio": "此链接会保存为食谱来源。如需转录视频，请在 Nimi Home 为 Mealie 选择转录模型。",
+    "upload-documents": "上传食谱文档",
+    "configuration-description": "在 Nimi Home 中为 Mealie 选择文本和转录模型。导入照片需要支持图像输入的文本模型。家庭提示词仍在 Mealie 管理。"
+  }
+}

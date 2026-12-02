@@ -4,14 +4,14 @@
       url="none"
       file-name="files"
       :accept="uploadAccept"
-      :text="$t('recipe.import-with-ai-upload-files')"
+      :text="$t(imagesEnabled ? 'recipe.import-with-ai-upload-files' : 'nimi.upload-documents')"
       :text-btn="false"
       :post="false"
       :multiple="true"
       :disabled="disabled"
       @uploaded="handleFilesUploaded"
     />
-    <p class="text-caption mt-1">
+    <p v-if="imagesEnabled" class="text-caption mt-1">
       {{ $t('recipe.import-with-ai-upload-files-hint') }}
     </p>
     <ul v-if="documents.length" class="mt-2">

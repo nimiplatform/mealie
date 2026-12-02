@@ -2,18 +2,20 @@ import { fileURLToPath } from "node:url";
 import { defineNuxtConfig } from "nuxt/config";
 
 const AUTH_TOKEN = "mealie.access_token";
+const nimiDesktop = process.env.MEALIE_RENDERER === "desktop";
 
 export default defineNuxtConfig({
   // Global page headers: https://go.nuxtjs.dev/config-head
   // target: "static",
 
   modules: [
-    "@vite-pwa/nuxt",
+    ...(!nimiDesktop ? ["@vite-pwa/nuxt"] : []),
     "@nuxtjs/i18n",
     "@nuxt/fonts",
     "vuetify-nuxt-module",
     "@nuxt/eslint",
   ],
+  plugins: nimiDesktop ? [fileURLToPath(new URL("./nimi/desktop.client.ts", import.meta.url))] : [],
   ssr: false,
 
   components: [
@@ -74,12 +76,14 @@ export default defineNuxtConfig({
   },
 
   css: ["~/assets/main.css", "~/assets/style-overrides.scss"],
+  router: { options: { hashMode: nimiDesktop } },
 
   runtimeConfig: {
     sessionPassword: process.env.SESSION_PASSWORD || "password-with-at-least-32-characters",
     apiUrl: process.env.API_URL || "http://localhost:9000",
     public: {
       AUTH_TOKEN,
+      nimiDesktop,
       GLOBAL_MIDDLEWARE: process.env.GLOBAL_MIDDLEWARE || undefined,
       SUB_PATH: process.env.SUB_PATH || "",
       // ==============================================

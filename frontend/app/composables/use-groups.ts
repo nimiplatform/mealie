@@ -55,7 +55,8 @@ export const useGroupSelf = function () {
         return;
       }
 
-      const { data } = await api.groups.setAIProviderSettings(groupSelfRef.value.aiProviderSettings);
+      const { enrichNonAiImports } = groupSelfRef.value.aiProviderSettings;
+      const { data } = await api.groups.setAIProviderSettings({ enrichNonAiImports });
 
       if (data) {
         groupSelfRef.value.aiProviderSettings = data;

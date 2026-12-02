@@ -6,11 +6,11 @@
       </v-card-title>
       <v-card-text v-if="!aiEnabled">
         <v-alert type="info" variant="tonal">
-          {{ $t('recipe.import-with-ai-provider-required') }}
+          {{ $t('nimi.text-required') }}
         </v-alert>
       </v-card-text>
       <v-card-text v-else>
-        <p>{{ $t('recipe.import-with-ai-description') }}</p>
+        <p>{{ $t(imagesEnabled ? 'recipe.import-with-ai-description' : 'nimi.import-documents-description') }}</p>
         <p v-if="videosEnabled">
           {{ $t('recipe.import-with-ai-video-description') }}
         </p>
@@ -33,7 +33,7 @@
           clearable
           rounded
           :rules="[validators.urlOptional]"
-          :hint="$t('recipe.import-with-ai-url-hint')"
+          :hint="$t(videosEnabled ? 'recipe.import-with-ai-url-hint' : 'nimi.import-url-without-audio')"
           persistent-hint
           class="mt-8 mb-4"
           :disabled="state.loading"
@@ -82,7 +82,7 @@
           variant="tonal"
           class="mt-6"
         >
-          {{ $t('recipe.import-with-ai-image-provider-required') }}
+          {{ $t('nimi.image-required') }}
         </v-alert>
 
         <v-checkbox

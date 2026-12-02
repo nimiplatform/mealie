@@ -7,10 +7,10 @@ from fastapi.testclient import TestClient
 import mealie.services.recipe.import_workflow.steps.compile_source as compile_source_module
 import mealie.services.scraper.recipe_scraper as recipe_scraper_module
 from mealie.pkgs.safehttp.fetch import FetchResult
-from mealie.schema.group.ai_providers import AIProviderCreate, AIProviderSettingsUpdate
 from mealie.schema.openai.compiled_source import OpenAICompiledSource
 from mealie.schema.openai.organizers import OpenAIOrganizers
 from mealie.schema.openai.recipe import OpenAIRecipe, OpenAIRecipeIngredient, OpenAIRecipeInstruction
+from mealie.services.nimi_kitchen import selections
 from mealie.services.openai import OpenAIService
 from mealie.services.recipe.recipe_data_service import RecipeDataService
 from mealie.services.scraper.scraper_strategies import RecipeScraperOpenAI
@@ -47,22 +47,16 @@ def recipe_url() -> str:
 
 @pytest.fixture(autouse=True)
 def openai_scraper_setup(monkeypatch: pytest.MonkeyPatch, bare_html: str, unique_user: TestUser):
-    """Restrict to only RecipeScraperOpenAI, create real DB provider data, and prevent real HTTP calls."""
+    """Use only AI scraping, with a configured Host text selection and no HTTP calls."""
     monkeypatch.setattr(recipe_scraper_module, "DEFAULT_SCRAPER_STRATEGIES", [RecipeScraperOpenAI])
-
-    provider = unique_user.repos.group_ai_providers.create(
-        AIProviderCreate(name=random_string(), model="gpt-4o", api_key="test-key")
-    )
-    unique_user.repos.group_ai_provider_settings.update(
-        unique_user.repos.group_id,
-        AIProviderSettingsUpdate(default_provider_id=provider.id, audio_provider_id=None, image_provider_id=None),
-    )
 
     async def mock_resilient_fetch(url: str) -> FetchResult:
         return FetchResult(bare_html.encode(), 200, url, httpx.Headers(), "utf-8")
 
     monkeypatch.setattr(recipe_scraper_module, "resilient_fetch", mock_resilient_fetch)
     monkeypatch.setattr(RecipeDataService, "scrape_image", lambda *_: "TEST_IMAGE")
+    with selections.set(frozenset({"text"})):
+        yield
 
 
 def mock_ai(
@@ -266,10 +260,7 @@ def test_create_by_url_openai_disabled(
     recipe_url: str,
 ):
     """When no default provider is set, can_scrape() returns False and the endpoint returns 400."""
-    unique_user.repos.group_ai_provider_settings.update(
-        unique_user.repos.group_id,
-        AIProviderSettingsUpdate(default_provider_id=None, audio_provider_id=None, image_provider_id=None),
-    )
+    selections.set(frozenset())
 
     response = api_client.post(
         api_routes.recipes_create_url,

@@ -47,12 +47,6 @@ EXPECTED_ROUTE_PERMISSIONS: dict[Perm, set[str]] = {
         "DELETE  /api/units/{item_id}",
     },
     Perm.GROUP_MANAGE: {
-        "POST    /api/groups/ai-providers/providers",
-        "POST    /api/groups/ai-providers/providers/test",
-        "GET     /api/groups/ai-providers/providers/{provider_id}",
-        "PUT     /api/groups/ai-providers/providers/{provider_id}",
-        "DELETE  /api/groups/ai-providers/providers/{provider_id}",
-        "POST    /api/groups/ai-providers/providers/{provider_id}/test",
         "GET     /api/groups/ai-providers/prompts",
         "PUT     /api/groups/ai-providers/prompts/{prompt_name}",
         "DELETE  /api/groups/ai-providers/prompts/{prompt_name}",

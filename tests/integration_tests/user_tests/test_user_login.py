@@ -260,7 +260,12 @@ def test_user_lockout_after_bad_attemps(api_client: TestClient, unique_user: Tes
     user_service.unlock_user(user)
 
 
-@pytest.mark.skipif(not os.environ.get("GITHUB_ACTIONS", False), reason="requires ldap service in github actions")
+requires_test_directory = pytest.mark.skipif(
+    os.environ.get("MEALIE_TEST_OPENLDAP") != "1", reason="requires the test-openldap directory fixture"
+)
+
+
+@requires_test_directory
 def test_ldap_user_login(api_client: TestClient):
     form_data = {"username": "bender", "password": "bender"}
     response = api_client.post(api_routes.auth_token, data=form_data)
@@ -281,7 +286,7 @@ def test_ldap_user_login(api_client: TestClient):
     assert data.get("admin") is False
 
 
-@pytest.mark.skipif(not os.environ.get("GITHUB_ACTIONS", False), reason="requires ldap service in github actions")
+@requires_test_directory
 def test_ldap_user_login_bad_password(api_client: TestClient):
     form_data = {"username": "bender", "password": "BAD_PASS"}
     response = api_client.post(api_routes.auth_token, data=form_data)
@@ -289,7 +294,7 @@ def test_ldap_user_login_bad_password(api_client: TestClient):
     assert response.status_code == 401
 
 
-@pytest.mark.skipif(not os.environ.get("GITHUB_ACTIONS", False), reason="requires ldap service in github actions")
+@requires_test_directory
 def test_ldap_admin_login(api_client: TestClient):
     form_data = {"username": "professor", "password": "professor"}
     response = api_client.post(api_routes.auth_token, data=form_data)
@@ -310,7 +315,7 @@ def test_ldap_admin_login(api_client: TestClient):
     assert data.get("admin") is True
 
 
-@pytest.mark.skipif(not os.environ.get("GITHUB_ACTIONS", False), reason="requires ldap service in github actions")
+@requires_test_directory
 def test_ldap_user_not_in_filter(api_client: TestClient):
     form_data = {"username": "amy", "password": "amy"}
     response = api_client.post(api_routes.auth_token, data=form_data)
@@ -318,7 +323,7 @@ def test_ldap_user_not_in_filter(api_client: TestClient):
     assert response.status_code == 401
 
 
-@pytest.mark.skipif(not os.environ.get("GITHUB_ACTIONS", False), reason="requires ldap service in github actions")
+@requires_test_directory
 def test_ldap_user_login_starttls(api_client: TestClient):
     settings = get_app_settings()
     settings.LDAP_ENABLE_STARTTLS = True
@@ -344,7 +349,7 @@ def test_ldap_user_login_starttls(api_client: TestClient):
     get_app_settings.cache_clear()
 
 
-@pytest.mark.skipif(not os.environ.get("GITHUB_ACTIONS", False), reason="requires ldap service in github actions")
+@requires_test_directory
 def test_ldap_user_login_anonymous_bind(api_client: TestClient):
     settings = get_app_settings()
     settings.LDAP_QUERY_BIND = None
@@ -371,7 +376,7 @@ def test_ldap_user_login_anonymous_bind(api_client: TestClient):
     get_app_settings.cache_clear()
 
 
-@pytest.mark.skipif(not os.environ.get("GITHUB_ACTIONS", False), reason="requires ldap service in github actions")
+@requires_test_directory
 def test_ldap_user_login_no_filter(api_client: TestClient):
     settings = get_app_settings()
     settings.LDAP_USER_FILTER = None
@@ -397,7 +402,7 @@ def test_ldap_user_login_no_filter(api_client: TestClient):
     get_app_settings.cache_clear()
 
 
-@pytest.mark.skipif(not os.environ.get("GITHUB_ACTIONS", False), reason="requires ldap service in github actions")
+@requires_test_directory
 def test_ldap_user_login_simple_filter(api_client: TestClient):
     settings = get_app_settings()
     settings.LDAP_USER_FILTER = "(memberOf=cn=ship_crew,ou=people,dc=planetexpress,dc=com)"
@@ -423,7 +428,7 @@ def test_ldap_user_login_simple_filter(api_client: TestClient):
     get_app_settings.cache_clear()
 
 
-@pytest.mark.skipif(not os.environ.get("GITHUB_ACTIONS", False), reason="requires ldap service in github actions")
+@requires_test_directory
 def test_ldap_user_login_complex_filter(api_client: TestClient):
     settings = get_app_settings()
     settings.LDAP_USER_FILTER = (

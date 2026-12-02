@@ -50,7 +50,7 @@
             :icon="$globals.icons.robot"
             :complete="currentPage > Pages.AI_PROVIDERS"
             :color="getStepperColor(currentPage, Pages.AI_PROVIDERS)"
-            :title="$t('group.ai-provider-settings.ai-providers')"
+            :title="$t('nimi.models')"
           />
           <v-divider />
           <v-stepper-item
@@ -198,19 +198,13 @@
           <v-stepper-window-item :value="Pages.AI_PROVIDERS">
             <v-container max-width="880">
               <v-card-title class="headline pa-0">
-                {{ $t('group.ai-provider-settings.ai-providers') }}
+                {{ $t('nimi.models') }}
               </v-card-title>
-              <v-card-subtitle class="px-0 py-2 text-wrap">
-                {{ $t('group.ai-provider-settings.ai-providers-description') }}
-              </v-card-subtitle>
               <GroupAIProviderSettingsEditor
                 v-if="group?.aiProviderSettings"
                 v-model="group.aiProviderSettings"
                 hide-header
                 class="mt-4"
-                @create="handleCreateProvider"
-                @update="handleUpdateProvider"
-                @delete="handleDeleteProvider"
               />
             </v-container>
             <v-stepper-actions
@@ -311,10 +305,8 @@ import { alert } from "~/composables/use-toast";
 import { useUserRegistrationForm } from "~/composables/use-users/user-registration-form";
 import { useCommonSettingsForm } from "~/composables/use-setup/common-settings-form";
 import { useGroupSelf } from "~/composables/use-groups";
-import { useAIProviders } from "~/composables/use-ai-providers";
 import UserRegistrationForm from "~/components/Domain/User/UserRegistrationForm.vue";
 import GroupAIProviderSettingsEditor from "~/components/Domain/Group/GroupAIProviderSettingsEditor.vue";
-import type { AIProviderCreate, AIProviderUpdate } from "~/lib/api/types/group";
 
 definePageMeta({
   layout: "blank",
@@ -331,40 +323,6 @@ const adminApi = useAdminApi();
 const groupSlug = computed(() => auth.user.value?.groupSlug);
 
 const { group, actions: groupActions } = useGroupSelf();
-const { createOne, updateOne, deleteOne } = useAIProviders();
-
-async function handleCreateProvider(data: AIProviderCreate) {
-  const result = await createOne(data);
-  if (result.data) {
-    await groupActions.refresh();
-    alert.success(i18n.t("group.ai-provider-settings.provider-created"));
-  }
-  else {
-    alert.error(i18n.t("group.ai-provider-settings.provider-create-failed"));
-  }
-}
-
-async function handleUpdateProvider(id: string, data: AIProviderUpdate) {
-  const result = await updateOne(id, data);
-  if (result.data) {
-    await groupActions.refresh();
-    alert.success(i18n.t("group.ai-provider-settings.provider-updated"));
-  }
-  else {
-    alert.error(i18n.t("group.ai-provider-settings.provider-update-failed"));
-  }
-}
-
-async function handleDeleteProvider(id: string) {
-  const result = await deleteOne(id);
-  if (result.data) {
-    await groupActions.refresh();
-    alert.success(i18n.t("group.ai-provider-settings.provider-deleted"));
-  }
-  else {
-    alert.error(i18n.t("group.ai-provider-settings.provider-delete-failed"));
-  }
-}
 const { locale } = useLocales();
 const router = useRouter();
 const isSubmitting = ref(false);

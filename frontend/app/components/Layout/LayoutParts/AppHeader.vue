@@ -43,6 +43,9 @@
 
     <v-spacer />
 
+    <AppKitchenModels />
+    <AppKitchenLink v-if="loggedIn" />
+
     <!-- Navigation Menu -->
     <template v-if="menu">
       <v-responsive

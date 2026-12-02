@@ -1,0 +1,7 @@
+packages:
+  - '.'
+onlyBuiltDependencies:
+  - esbuild
+  - protobufjs
+overrides:
+  '@nimiplatform/app-tools': file:.nimi/local/packages/nimiplatform-app-tools-0.16.0-rc.25.tgz

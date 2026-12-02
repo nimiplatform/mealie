@@ -1,0 +1,108 @@
+manifest_role: submitted-input
+profile: standalone
+app_id: io.github.nimiplatform.mealie
+public_slug: mealie
+display_name: Mealie
+version: 3.31.0
+app_access:
+  - runtime.consume
+  - integration.provide
+  - integration.consume
+capability_contract_refs:
+  - text.generate
+  - audio.transcribe
+required_standardized_feature_refs: []
+local_development:
+  electron:
+    renderer_origin: http://127.0.0.1:1506
+    host_source_directory: src-electron
+  web:
+    command: pnpm run dev:web-renderer
+    origin: https://mealie.localhost:4506
+    redirect_uri: https://mealie.localhost:4506/
+    client_id: io.github.nimiplatform.mealie.web.dev
+storage_policy:
+  kind: app-owned-os-storage
+  os_storage_disclosure:
+    - path_pattern: ~/Library/Application Support/Mealie for Nimi/kitchens/
+      purpose: Mealie kitchen database, recipes, images and backups (macOS)
+      expected_size_band: 10 MB to several GB, depending on photos and backups
+    - path_pattern: '%APPDATA%/Mealie for Nimi/kitchens/'
+      purpose: Mealie kitchen database, recipes, images and backups (Windows)
+      expected_size_band: 10 MB to several GB, depending on photos and backups
+safety_profile:
+  intended_audience: general
+  content_descriptors: [unmoderated-shared-content, drugs-alcohol]
+  ai:
+    direct_interaction: true
+    interaction_notice: absent
+    risk_features: []
+    subject_notice: not-applicable
+    outputs:
+      - modality: text
+        exposure: publishable
+        publication_control: user-confirmed
+        in_product_notice: absent
+        export_visible_marking: absent
+        machine_readable_marking: absent
+  data_practices:
+    publisher_direct_external_network: false
+    telemetry: []
+    third_party_account: required
+    user_content_sharing: public
+    commercial_features: []
+    sensitive_data_categories: []
+  high_impact_decision_uses: []
+metadata:
+  summary: Save family recipes, plan meals and build shopping lists in your own Mealie kitchen.
+  icon: frontend/public/icons/android-chrome-512x512.png
+  author: Hayden and Mealie contributors; Nimi adaptation contributors
+  homepage_url: https://github.com/nimiplatform/mealie
+  support_url: https://github.com/nimiplatform/mealie/issues
+  storefront:
+    schema_version: 2
+    default_locale: en
+    primary_genre: lifestyle
+    secondary_genres: []
+    tag_ids: [family, local-first, text]
+    brand: { accent_color: '#E58325', surface_tone: light }
+    locales:
+      en:
+        display_name: Mealie
+        tagline: Family recipes, from the notebook to the dinner table.
+        summary: Keep recipes in your PC kitchen, plan what to cook and take the ingredients to your shopping list.
+        highlights:
+          - { id: recipe-box, title: Cook from your own notes, description: Save ingredients and instructions together. Import pasted notes with your configured text model or enter a recipe yourself., showcase_id: recipe-box }
+          - { id: groceries, title: Plan dinner and shop, description: Choose a recipe for a day and add its ingredients to a household list., showcase_id: groceries }
+      zh:
+        display_name: Mealie 家庭食谱本
+        tagline: 从家庭手记到餐桌，食谱、菜单和购物清单放在一起。
+        summary: 把食谱存进主 PC 的厨房，安排每天做什么，再把需要的食材加入购物清单。
+        highlights:
+          - { id: recipe-box, title: 把拿手菜记下来, description: 一页查看食材和做法。可手工录入，也可用自己选好的文本模型整理食谱笔记。, showcase_id: recipe-box }
+          - { id: groceries, title: 安排晚餐再去采购, description: 把食谱排到指定日期，再将所需食材加入家庭购物清单。, showcase_id: groceries }
+    media:
+      capsule_wide:
+        default: storefront/capsule.webp
+        alt: { en: Mealie beside an illustrated chickpea salad with lemon., zh: Mealie 标志与一盘配柠檬的鹰嘴豆沙拉插画。 }
+      hero_banner:
+        default: storefront/hero.webp
+        focal_point: { x: 0.65, y: 0.5 }
+        alt: { en: Mealie recipe notebook cover with a green kitchen table and salad plate., zh: 绿色餐桌上的沙拉餐盘与 Mealie 食谱本封面。 }
+      showcase:
+        - id: recipe-box
+          kind: poster
+          target_carrier: desktop
+          is_fictional_sample: true
+          default: storefront/recipe.webp
+          title: { en: A recipe you can cook from, zh: 照着食谱做一道菜 }
+          caption: { en: An example chickpea salad in the Desktop kitchen with its servings and written method., zh: 桌面厨房中的示例鹰嘴豆沙拉，份量与烹饪步骤集中展示。 }
+          alt: { en: Mealie Desktop shows the chickpea salad recipe with ingredients and instructions., zh: Mealie 桌面食谱中的鹰嘴豆沙拉、食材和步骤。 }
+        - id: groceries
+          kind: poster
+          target_carrier: desktop
+          is_fictional_sample: true
+          default: storefront/list.webp
+          title: { en: From toast to a shopping list, zh: 从一道吐司生成购物清单 }
+          caption: { en: Four ingredients for mint cucumber toast on a picnic shopping list in the PC kitchen., zh: 野餐购物清单中列出薄荷黄瓜吐司所需的四项食材。 }
+          alt: { en: 'A Mealie shopping list with sourdough bread, cucumber, mint and yogurt.', zh: Mealie 购物清单中列出了酸面包、黄瓜、薄荷叶和酸奶。 }

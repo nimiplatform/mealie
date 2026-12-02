@@ -2,6 +2,7 @@ import secrets
 from datetime import timedelta
 from pathlib import Path
 
+from fastapi import HTTPException, status
 from sqlalchemy.orm.session import Session
 
 from mealie.core import root_logger
@@ -9,7 +10,6 @@ from mealie.core.config import get_app_settings
 from mealie.core.security.hasher import get_hasher
 from mealie.core.security.providers.auth_provider import AuthProvider
 from mealie.core.security.providers.credentials_provider import CredentialsProvider
-from mealie.core.security.providers.ldap_provider import LDAPProvider
 from mealie.core.security.tokens import ALGORITHM, ISS, create_access_token
 from mealie.schema.user.auth import CredentialsRequest, CredentialsRequestForm
 
@@ -31,6 +31,12 @@ def get_auth_provider(session: Session, data: CredentialsRequestForm) -> AuthPro
 
     credentials_request = CredentialsRequest(**data.__dict__)
     if settings.LDAP_ENABLED:
+        try:
+            from mealie.core.security.providers.ldap_provider import LDAPProvider
+        except ModuleNotFoundError as exc:
+            if exc.name != "ldap":
+                raise
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "LDAP is configured but not installed") from exc
         return LDAPProvider(session, credentials_request)
 
     return CredentialsProvider(session, credentials_request)

@@ -1,4 +1,5 @@
 // @ts-check
+import { fileURLToPath } from "node:url";
 import stylistic from "@stylistic/eslint-plugin";
 import withNuxt from "./.nuxt/eslint.config.mjs";
 
@@ -94,6 +95,15 @@ export default withNuxt(
       "no-restricted-syntax": ["error", ...RAW_HTML_SYNTAX],
       "vue/no-restricted-syntax": ["error", ...RAW_HTML_SYNTAX],
       "no-restricted-imports": ["error", SANITIZER_IMPORTS],
+    },
+  },
+  {
+    // The injected Desktop plugin consumes Kit from the Host's separately locked package.
+    files: ["nimi/desktop.client.ts"],
+    rules: {
+      "import/no-extraneous-dependencies": ["error", {
+        packageDir: [import.meta.dirname, fileURLToPath(new URL("../", import.meta.url))],
+      }],
     },
   },
   {

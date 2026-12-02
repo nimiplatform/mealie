@@ -1,0 +1,8 @@
+app_id: io.github.nimiplatform.mealie
+display_name: Mealie
+version: 3.31.0
+npm_package_name: mealie-nimi
+cargo_package_name: mealie-nimi-shell
+native_bundle_identifier: ai.nimi.apps.io.github.nimiplatform.mealie
+package_author: Hayden and Mealie contributors; Nimi adaptation contributors
+identity_role: scaffold-generated-authoring-input

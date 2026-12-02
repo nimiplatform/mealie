@@ -22,7 +22,7 @@ dependencies = [
     "pyhumps==3.8.0",
     "python-dateutil==4.0.0",
     "python-dotenv==1.2.4",
-    "python-ldap==3.4.8",
+    "python-ldap==3.4.8; sys_platform != 'win32'",
     "python-multipart==0.0.34",
     "python-slugify==9.2.0",
     "recipe-scrapers==15.14.0",
@@ -39,7 +39,6 @@ dependencies = [
     "pydantic-settings==2.16.3",
     "pillow-heif==1.9.0",
     "pyjwt==2.15.1",
-    "openai==3.59.0",
     "typing-extensions==4.16.0",
     "itsdangerous==2.2.0",
     "yt-dlp==2026.11.23",
@@ -58,11 +57,15 @@ dependencies = [
 mealie = "mealie.main:main"
 
 [project.optional-dependencies]
+# OpenLDAP's Python extension has no upstream Windows wheel. A provisioned directory
+# deployment can enable it; the PC kitchen's own account login does not depend on it.
+ldap = ["python-ldap==3.4.8; sys_platform == 'win32'"]
 pgsql = [
     "psycopg2-binary==2.9.13"
 ]
 
 [dependency-groups]
+bundle = ["pyinstaller>=6.17,<7", "imageio-ffmpeg>=0.6,<1"]
 docs = [
     "zensical==0.1.3",
 ]

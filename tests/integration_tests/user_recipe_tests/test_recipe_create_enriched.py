@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import mealie.services.scraper.recipe_scraper as recipe_scraper_module
-from mealie.schema.group.ai_providers import AIProviderCreate, AIProviderSettingsUpdate
+from mealie.schema.group.ai_providers import AIProviderSettingsUpdate
 from mealie.schema.openai.compiled_source import OpenAICompiledSource
 from mealie.schema.openai.organizers import OpenAIOrganizers
 from mealie.schema.openai.recipe import (
@@ -14,6 +14,7 @@ from mealie.schema.openai.recipe import (
     OpenAIRecipeIngredient,
     OpenAIRecipeInstruction,
 )
+from mealie.services.nimi_kitchen import selections
 from mealie.services.openai import OpenAIService
 from mealie.services.recipe.import_workflow import RecipeImportWorkflow
 from mealie.services.recipe.recipe_data_service import RecipeDataService
@@ -24,20 +25,11 @@ from tests.utils.fixture_schemas import TestUser
 
 
 def set_enrichment(user: TestUser, enabled: bool, with_provider: bool = True) -> None:
-    provider_id = None
-    if with_provider:
-        provider_id = user.repos.group_ai_providers.create(
-            AIProviderCreate(name=random_string(), model="gpt-4o", api_key="test-key")
-        ).id
+    selections.set(frozenset({"text"}) if with_provider else frozenset())
 
     user.repos.group_ai_provider_settings.update(
         user.repos.group_id,
-        AIProviderSettingsUpdate(
-            default_provider_id=provider_id,
-            audio_provider_id=None,
-            image_provider_id=None,
-            enrich_non_ai_imports=enabled,
-        ),
+        AIProviderSettingsUpdate(enrich_non_ai_imports=enabled),
     )
 
 
@@ -96,6 +88,8 @@ def import_recipe(api_client: TestClient, user: TestUser, data: str, include_tag
 @pytest.fixture(autouse=True)
 def no_image_downloads(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(RecipeDataService, "scrape_image", lambda *_: "TEST_IMAGE")
+    with selections.set(frozenset()):
+        yield
 
 
 def test_scraped_recipe_is_enriched_when_enabled(

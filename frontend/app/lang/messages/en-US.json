@@ -1,4 +1,23 @@
 {
+  "nimi": {
+    "link-browser": "Link browser",
+    "link-help": "Enter the code from your Mealie Web companion to allow that Nimi source to use your signed-in kitchen for recipes, dinner plans and shopping. Do not approve a code sent by someone else.",
+    "code": "Browser code",
+    "approve": "Allow access",
+    "revoke": "Unlink browsers",
+    "linked": "Linked. Return to the browser and check approval.",
+    "revoked": "Browser access removed.",
+    "models": "Kitchen models",
+    "connected": "Connected",
+    "disconnected": "Not connected",
+    "text-required": "To import with AI, choose a text model for Mealie in Nimi Home.",
+    "image-required": "To read recipe photos, select a text model with image input for Mealie in Nimi Home.",
+    "import-sources": "Import from notes, documents or a link",
+    "import-documents-description": "Paste recipe notes, upload a document or add a link. Mealie combines these sources into one recipe.",
+    "import-url-without-audio": "Mealie saves this link as the recipe source. To transcribe a video, choose a transcription model for Mealie in Nimi Home.",
+    "upload-documents": "Upload recipe documents",
+    "configuration-description": "Choose the text and transcription models for this kitchen in Nimi Home. To read a recipe photo, choose a text model with image input. Your household prompt settings stay in Mealie."
+  },
   "about": {
     "about": "About",
     "api-docs": "API Docs",

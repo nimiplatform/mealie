@@ -1,0 +1,49 @@
+{
+  "name": "mealie-nimi",
+  "version": "3.31.0",
+  "private": true,
+  "type": "module",
+  "description": "Mealie recipe manager, meal planner and shopping lists for Nimi",
+  "author": "Hayden and Mealie contributors; Nimi adaptation contributors",
+  "license": "AGPL-3.0-only",
+  "packageManager": "pnpm@10.34.7",
+  "engines": {
+    "node": ">=24.22.3 <25.0.0"
+  },
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev": "nimi-app dev --shell electron",
+    "prepare:kitchen": "node scripts/kitchen-uv.mjs run --frozen --extra pgsql dev/kitchen_assets.py",
+    "dev:renderer": "corepack pnpm run prepare:kitchen && node scripts/kitchen-renderer.mjs dev",
+    "build:renderer": "node scripts/kitchen-renderer.mjs build",
+    "dev:web": "nimi-app dev --platform web",
+    "dev:web-renderer": "vite --config vite.web.config.ts --mode web",
+    "build:web:release": "vite build --config vite.web.config.ts --mode web-release",
+    "build:electron": "tsc -p tsconfig.electron.json && node scripts/bundle-electron-preload.mjs",
+    "build:electron:production": "node scripts/clean-electron-production.mjs && corepack pnpm run build:renderer && corepack pnpm run build:electron && node scripts/kitchen-uv.mjs run --frozen --group bundle --extra pgsql dev/build-kitchen.py && node scripts/package-electron-production.mjs",
+    "test:app": "corepack pnpm run build:electron && node --test tests/nimi/*.test.mjs && corepack pnpm run prepare:kitchen && node scripts/kitchen-uv.mjs run --frozen --extra pgsql pytest && cd frontend && corepack pnpm install --frozen-lockfile && corepack pnpm test:ci",
+    "postinstall": "install-electron --no",
+    "dev:shell": "nimi-app dev",
+    "dev:electron": "nimi-app dev --shell electron",
+    "sync": "nimi-app sync",
+    "pack": "nimi-app pack"
+  },
+  "dependencies": {
+    "vue": "3.5.45",
+    "@nimiplatform/sdk": "0.24.0-rc.14",
+    "@nimiplatform/kit": "0.24.0-rc.23"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.0",
+    "@types/node": "^24.19.2",
+    "@vitejs/plugin-vue": "^6.0.7",
+    "pngjs": "^7.0.0",
+    "typescript": "^6.0.3",
+    "yaml": "^2.9.1",
+    "electron": "^45.4.1",
+    "esbuild": "^0.28.2",
+    "vite": "^8.3.8",
+    "@nimiplatform/app-tools": "^0.16.0-rc.25",
+    "@nimiplatform/nimi-coding": "0.7.1"
+  }
+}

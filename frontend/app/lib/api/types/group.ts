@@ -73,25 +73,18 @@ export interface AIProviderOut {
   id: string;
 }
 export interface AIProviderSettingsOut {
-  defaultProviderId: string | null;
-  audioProviderId: string | null;
-  imageProviderId: string | null;
   enrichNonAiImports: boolean;
-  providers: AIProviderSummary[];
   aiEnabled: boolean;
   audioProviderEnabled: boolean;
   imageProviderEnabled: boolean;
   enrichNonAiImportsEnabled: boolean;
 }
+export interface AIProviderSettingsUpdate {
+  enrichNonAiImports?: boolean;
+}
 export interface AIProviderSummary {
   id: string;
   name: string;
-}
-export interface AIProviderSettingsUpdate {
-  defaultProviderId: string | null;
-  audioProviderId: string | null;
-  imageProviderId: string | null;
-  enrichNonAiImports?: boolean;
 }
 export interface AIProviderTestResult {
   success: boolean;

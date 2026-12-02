@@ -3,7 +3,6 @@ from mealie.routes._base.routers import AdminAPIRouter
 from . import (
     admin_about,
     admin_backups,
-    admin_debug,
     admin_email,
     admin_maintenance,
     admin_management_ai_providers,
@@ -22,4 +21,3 @@ router.include_router(admin_management_ai_providers.router)
 router.include_router(admin_email.router, tags=["Admin: Email"])
 router.include_router(admin_backups.router, tags=["Admin: Backups"])
 router.include_router(admin_maintenance.router, tags=["Admin: Maintenance"])
-router.include_router(admin_debug.router, tags=["Admin: Debug"])

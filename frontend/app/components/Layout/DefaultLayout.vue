@@ -207,7 +207,7 @@ const createLinks = computed(() => [
     insertDivider: false,
     icon: $globals.icons.autoFix,
     title: i18n.t("recipe.import-with-ai"),
-    subtitle: i18n.t("recipe.import-with-ai-subtitle"),
+    subtitle: i18n.t(group.value?.aiProviderSettings?.imageProviderEnabled ? "recipe.import-with-ai-subtitle" : "nimi.import-sources"),
     to: `/g/${groupSlug.value}/r/create/ai`,
     restricted: true,
     hide: !showAIImport.value,

@@ -67,10 +67,6 @@ foods_merge = "/api/foods/merge"
 """`/api/foods/merge`"""
 groups_ai_providers_prompts = "/api/groups/ai-providers/prompts"
 """`/api/groups/ai-providers/prompts`"""
-groups_ai_providers_providers = "/api/groups/ai-providers/providers"
-"""`/api/groups/ai-providers/providers`"""
-groups_ai_providers_providers_test = "/api/groups/ai-providers/providers/test"
-"""`/api/groups/ai-providers/providers/test`"""
 groups_ai_providers_settings = "/api/groups/ai-providers/settings"
 """`/api/groups/ai-providers/settings`"""
 groups_households = "/api/groups/households"
@@ -237,11 +233,6 @@ def admin_backups_file_name_restore(file_name):
     return f"{prefix}/admin/backups/{file_name}/restore"
 
 
-def admin_debug_openai_provider_id(provider_id):
-    """`/api/admin/debug/openai/{provider_id}`"""
-    return f"{prefix}/admin/debug/openai/{provider_id}"
-
-
 def admin_groups_group_id_ai_providers_prompts(group_id):
     """`/api/admin/groups/{group_id}/ai-providers/prompts`"""
     return f"{prefix}/admin/groups/{group_id}/ai-providers/prompts"
@@ -250,16 +241,6 @@ def admin_groups_group_id_ai_providers_prompts(group_id):
 def admin_groups_group_id_ai_providers_prompts_prompt_name(group_id, prompt_name):
     """`/api/admin/groups/{group_id}/ai-providers/prompts/{prompt_name}`"""
     return f"{prefix}/admin/groups/{group_id}/ai-providers/prompts/{prompt_name}"
-
-
-def admin_groups_group_id_ai_providers_providers(group_id):
-    """`/api/admin/groups/{group_id}/ai-providers/providers`"""
-    return f"{prefix}/admin/groups/{group_id}/ai-providers/providers"
-
-
-def admin_groups_group_id_ai_providers_providers_provider_id(group_id, provider_id):
-    """`/api/admin/groups/{group_id}/ai-providers/providers/{provider_id}`"""
-    return f"{prefix}/admin/groups/{group_id}/ai-providers/providers/{provider_id}"
 
 
 def admin_groups_item_id(item_id):
@@ -375,16 +356,6 @@ def foods_item_id(item_id):
 def groups_ai_providers_prompts_prompt_name(prompt_name):
     """`/api/groups/ai-providers/prompts/{prompt_name}`"""
     return f"{prefix}/groups/ai-providers/prompts/{prompt_name}"
-
-
-def groups_ai_providers_providers_provider_id(provider_id):
-    """`/api/groups/ai-providers/providers/{provider_id}`"""
-    return f"{prefix}/groups/ai-providers/providers/{provider_id}"
-
-
-def groups_ai_providers_providers_provider_id_test(provider_id):
-    """`/api/groups/ai-providers/providers/{provider_id}/test`"""
-    return f"{prefix}/groups/ai-providers/providers/{provider_id}/test"
 
 
 def groups_households_household_slug(household_slug):

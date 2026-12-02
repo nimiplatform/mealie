@@ -1,8 +1,7 @@
 import asyncio
 import json
-from contextlib import asynccontextmanager
 from typing import cast
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock
 
 import pytest
 from pydantic import UUID4
@@ -129,45 +128,8 @@ def test_openai_parser_sanitize_output(
         ]
     )
 
-    # Create a mock raw response which matches the OpenAI chat response format
-    body = json.dumps(
-        {
-            "id": "chatcmpl-test",
-            "object": "chat.completion",
-            "created": 0,
-            "model": "test-model",
-            "choices": [
-                {
-                    "index": 0,
-                    "message": {"content": data.model_dump_json(), "role": "assistant"},
-                    "finish_reason": "stop",
-                }
-            ],
-        }
-    )
-
-    def mock_get_client(self, provider) -> MagicMock:
-        client = MagicMock()
-
-        @asynccontextmanager
-        async def _raw_response(*args, **kwargs):
-            yield MagicMock(text=AsyncMock(return_value=body))
-
-        client.chat.completions.with_streaming_response.parse = MagicMock(side_effect=_raw_response)
-        return client
-
-    # Mock the client here since we want to make sure our service executes processing before loading the model
-    monkeypatch.setattr(OpenAIService, "get_client", mock_get_client)
-
-    def mock_openai_init(self, repos):
-        from unittest.mock import MagicMock
-
-        self.repos = repos
-        self.default_provider = MagicMock()
-        self.audio_provider = None
-        self.image_provider = None
-
-    monkeypatch.setattr(OpenAIService, "__init__", mock_openai_init)
+    # Exercise the real schema processing after the Host returns a structured result.
+    monkeypatch.setattr("mealie.services.openai.openai.recipe_ai", AsyncMock(return_value=data.model_dump_json()))
 
     with session_context() as session:
         parser = get_parser(RegisteredParser.openai, unique_local_group_id, session, get_locale_provider())

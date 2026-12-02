@@ -114,6 +114,7 @@ jobs:
         env:
           DB_ENGINE: ${{ matrix.Database }}
           POSTGRES_SERVER: localhost
+          MEALIE_TEST_OPENLDAP: '1'
           LDAP_AUTH_ENABLED: True
           LDAP_SERVER_URL: ldap://localhost:10389
           LDAP_TLS_INSECURE: true

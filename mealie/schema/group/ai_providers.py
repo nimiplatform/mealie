@@ -1,5 +1,5 @@
 from enum import StrEnum
-from typing import Any, Self
+from typing import Any
 
 from pydantic import (
     UUID4,
@@ -9,12 +9,11 @@ from pydantic import (
     computed_field,
     field_serializer,
     field_validator,
-    model_validator,
 )
-from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.interfaces import LoaderOption
 
-from mealie.db.models.group.ai_providers import AIProvider, AIProviderSettings
+from mealie.db.models.group.ai_providers import AIProvider
 from mealie.schema._mealie import MealieModel
 from mealie.schema._mealie.mealie_model import MealieOutModel
 
@@ -172,66 +171,37 @@ class AIPromptsOut(MealieOutModel):
 
 
 class AIProviderSettingsUpdate(MealieModel):
-    default_provider_id: UUID4 | None
-    audio_provider_id: UUID4 | None
-    image_provider_id: UUID4 | None
+    # Mealie owns the enrichment preference, not a model/provider selection.
+    model_config = ConfigDict(extra="forbid")
     enrich_non_ai_imports: bool = False
 
-    @field_validator("default_provider_id", "audio_provider_id", "image_provider_id", mode="before")
-    def validate_as_none(val: Any | None) -> Any | None:
-        return val or None
 
-    @classmethod
-    def loader_options(cls) -> list[LoaderOption]:
-        return [
-            joinedload(AIProviderSettings.default_provider),
-            joinedload(AIProviderSettings.audio_provider),
-            joinedload(AIProviderSettings.image_provider),
-        ]
-
-
-class AIProviderSettingsOut(AIProviderSettingsUpdate, MealieOutModel):
-    providers: list[AIProviderSummary]
-
+class AIProviderSettingsOut(MealieOutModel):
     model_config = ConfigDict(from_attributes=True)
-
-    @model_validator(mode="after")
-    def validate_providers(self) -> Self:
-        existing_ids = {provider.id for provider in self.providers}
-        for provider_id_name in ["default_provider_id", "audio_provider_id", "image_provider_id"]:
-            if not (val := getattr(self, provider_id_name, None)):
-                continue
-
-            if val not in existing_ids:
-                setattr(self, provider_id_name, None)
-
-        return self
+    enrich_non_ai_imports: bool = False
 
     @computed_field  # type: ignore[misc]
     @property
     def ai_enabled(self) -> bool:
-        return self.default_provider_id is not None
+        from mealie.services.nimi_kitchen import selections
+
+        return "text" in selections.get()
 
     @computed_field  # type: ignore[misc]
     @property
     def audio_provider_enabled(self) -> bool:
-        return self.ai_enabled and self.audio_provider_id is not None
+        from mealie.services.nimi_kitchen import selections
+
+        return self.ai_enabled and "audio" in selections.get()
 
     @computed_field  # type: ignore[misc]
     @property
     def image_provider_enabled(self) -> bool:
-        return self.ai_enabled and self.image_provider_id is not None
+        from mealie.services.nimi_kitchen import selections
+
+        return self.ai_enabled and "image" in selections.get()
 
     @computed_field  # type: ignore[misc]
     @property
     def enrich_non_ai_imports_enabled(self) -> bool:
         return self.ai_enabled and self.enrich_non_ai_imports
-
-    @classmethod
-    def loader_options(cls) -> list[LoaderOption]:
-        return [
-            selectinload(AIProviderSettings.providers),
-            joinedload(AIProviderSettings.default_provider),
-            joinedload(AIProviderSettings.audio_provider),
-            joinedload(AIProviderSettings.image_provider),
-        ]
