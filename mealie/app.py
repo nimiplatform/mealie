@@ -54,7 +54,7 @@ logger = get_logger()
 
 
 @asynccontextmanager
-async def lifespan_fn(_: FastAPI) -> AsyncGenerator[None]:
+async def lifespan_fn(application: FastAPI) -> AsyncGenerator[None]:
     """
     lifespan_fn controls the startup and shutdown of the FastAPI Application.
     This function is called when the FastAPI application starts and stops.
@@ -65,7 +65,7 @@ async def lifespan_fn(_: FastAPI) -> AsyncGenerator[None]:
     logger.info("start: database initialization")
     import mealie.db.init_db as init_db
 
-    init_db.main()
+    init_db.main(getattr(application.state, "seed_user", init_db.default_user_init))
     logger.info("end: database initialization")
 
     await start_scheduler()

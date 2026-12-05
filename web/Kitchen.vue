@@ -2,94 +2,451 @@
 import { computed, onUnmounted, ref, shallowRef, watch } from 'vue';
 import type { NimiAppSession, NimiAppScope } from '@nimiplatform/kit/core/app-session';
 import { kitchenCall, primaryKitchen } from './kitchen';
+import ModelSettings from './ModelSettings.vue';
+import introEn from '../NIMI_APP.en.md?url&no-inline';
+import introZh from '../NIMI_APP.zh.md?url&no-inline';
 import icon from '../frontend/public/icons/android-chrome-512x512.png';
 
 const { session } = defineProps<{ session: NimiAppSession }>();
 const state = shallowRef(session.getSnapshot());
-onUnmounted(session.subscribe(() => { state.value = session.getSnapshot(); }));
-const scope = computed(() => state.value.runtime.status === 'connected' ? state.value.runtime.scope : null);
-const identity = computed(() => state.value.identity.status === 'signed-in' ? state.value.identity.viewKey : null);
-const target = shallowRef<Awaited<ReturnType<typeof primaryKitchen>> | null>(null);
-const code = ref(''), linked = ref(false), draft = ref(''), error = ref(''), notice = ref(''), busy = ref(false);
-const rows = ref<{id: string; name: string; slug: string}[]>([]), page = ref(1), pages = ref(1);
-const recipe = ref<{id: string; name: string; ingredients: string[]; steps: string[]} | null>(null);
-const date = ref(new Date().toLocaleDateString('en-CA')), meals = ref<string[]>([]);
-const lists = ref<{id: string; name: string | null}[]>([]), listId = ref('');
-const groceries = ref<{text: string; checked: boolean}[] | null>(null);
-function forgetKitchen() {
-  linked.value = false; target.value = null; code.value = ''; rows.value = []; recipe.value = null;
-  page.value = 1; pages.value = 1; meals.value = []; lists.value = []; listId.value = ''; groceries.value = null;
+onUnmounted(
+  session.subscribe(() => {
+    state.value = session.getSnapshot();
+  }),
+);
+const scope = computed(() => state.value.webView?.scope ?? null);
+const viewKey = computed(() => state.value.webView?.viewKey ?? null);
+const zh = ref((localStorage.getItem('mealie-language') || navigator.language).startsWith('zh'));
+const t = (en: string, cn: string) => (zh.value ? cn : en);
+watch(
+  zh,
+  (value) => {
+    document.documentElement.lang = value ? 'zh' : 'en';
+  },
+  { immediate: true },
+);
+function changeLanguage() {
+  zh.value = !zh.value;
+  localStorage.setItem('mealie-language', zh.value ? 'zh' : 'en');
 }
-watch(scope, () => { forgetKitchen(); busy.value = false; error.value = ''; notice.value = ''; }, { flush: 'sync' });
-watch(identity, () => { forgetKitchen(); draft.value = ''; notice.value = ''; error.value = ''; }, { flush: 'sync' });
-watch(listId, () => { groceries.value = null; }, { flush: 'sync' });
-watch(date, () => { meals.value = []; });
-function can(op: string) { return linked.value && target.value?.permittedOperations.includes('kitchen.' + op); }
+const modelsOpen = ref(false),
+  modelReady = ref(false),
+  accountOpen = ref(false);
+const retryAvailable = computed(() =>
+  ['disconnected', 'unavailable'].includes(state.value.runtime.status),
+);
+const runtimeLabel = computed(() => {
+  switch (state.value.runtime.status) {
+    case 'connected':
+      return t('PC connected', '已连接 PC');
+    case 'recovering':
+      return t('Reconnecting…', '正在重新连接…');
+    case 'connecting':
+      return t('Connecting…', '正在连接…');
+    default:
+      return t('PC disconnected', 'PC 已断开');
+  }
+});
+async function accountAction(action: 'signIn' | 'signOut') {
+  if (session.account.kind === 'app-session') await session.account[action]();
+}
+const identity = computed(() =>
+  state.value.identity.status === 'signed-in' ? state.value.identity.viewKey : null,
+);
+const target = shallowRef<Awaited<ReturnType<typeof primaryKitchen>> | null>(null);
+const draft = ref(''),
+  error = ref(''),
+  notice = ref(''),
+  busy = ref(false);
+const rows = ref<{ id: string; name: string; slug: string }[]>([]),
+  page = ref(1),
+  pages = ref(1);
+const recipe = ref<{ id: string; name: string; ingredients: string[]; steps: string[] } | null>(
+  null,
+);
+const date = ref(new Date().toLocaleDateString('en-CA')),
+  meals = ref<string[]>([]);
+const lists = ref<{ id: string; name: string | null }[]>([]),
+  listId = ref('');
+const groceries = ref<{ text: string; checked: boolean }[] | null>(null);
+function kitchenIssue(e: unknown) {
+  const message = e instanceof Error ? e.message : String(e);
+  if (message === 'INTEGRATION_PERMISSION_REQUIRED')
+    return t('Home no longer allows this operation. Your other kitchen permissions still apply.',
+      'Home 已收回此操作的权限。其他已授权的厨房操作仍可使用。');
+  if (message === 'KITCHEN_PROVIDER_UNAVAILABLE')
+    return t(
+      'Open Mealie on the PC and allow this Web app to use your kitchen in Home’s integrations.',
+      '请在 PC 上打开 Mealie，然后在 Nimi Home 的集成权限中允许此网页访问厨房。',
+    );
+  if (message === 'KITCHEN_MULTIPLE_PROVIDERS')
+    return t('Choose one primary Mealie kitchen in Home.', '请在 Nimi Home 中选择一个主厨房。');
+  return message;
+}
+function forgetKitchen() {
+  target.value = null;
+  rows.value = [];
+  recipe.value = null;
+  page.value = 1;
+  pages.value = 1;
+  meals.value = [];
+  lists.value = [];
+  listId.value = '';
+  groceries.value = null;
+}
+watch(
+  viewKey,
+  (key, old) => {
+    if (key !== old) {
+      forgetKitchen();
+      draft.value = '';
+      notice.value = '';
+      error.value = '';
+      modelsOpen.value = false;
+      accountOpen.value = false;
+      modelReady.value = false;
+    }
+  },
+  { flush: 'sync' },
+);
+// Re-read the current target and grants on reconnect; only reads are replayed.
+watch(
+  scope,
+  (s) => {
+    busy.value = false;
+    error.value = '';
+    notice.value = '';
+    if (s) void restoreKitchen(s);
+  },
+  { flush: 'post', immediate: true },
+);
+watch(
+  listId,
+  () => {
+    groceries.value = null;
+  },
+  { flush: 'sync' },
+);
+watch(date, () => {
+  meals.value = [];
+});
+function can(op: string) {
+  return target.value?.permittedOperations.includes('kitchen.' + op);
+}
 async function run(action: (s: NimiAppScope) => Promise<void>) {
-  const s = scope.value; if (!s || busy.value) return;
-  busy.value = true; error.value = ''; notice.value = '';
-  try { await action(s); }
-  catch (e) {
+  const s = scope.value;
+  if (!s || busy.value) return;
+  busy.value = true;
+  error.value = '';
+  notice.value = '';
+  try {
+    await action(s);
+  } catch (e) {
     if (s.signal.aborted) return;
-    const message = e instanceof Error ? e.message : String(e);
-    if (message === 'KITCHEN_LINK_REQUIRED' || message === 'KITCHEN_LOGIN_REQUIRED') {
-      forgetKitchen(); error.value = 'Open the kitchen on your PC, sign in and request a new link.';
-    } else { error.value = message; }
-  } finally { if (s === scope.value) busy.value = false; }
+    if (e instanceof Error && e.message === 'INTEGRATION_PERMISSION_REQUIRED') await restoreKitchen(s);
+    if (!s.signal.aborted) error.value = kitchenIssue(e);
+  } finally {
+    if (s === scope.value) busy.value = false;
+  }
 }
 async function load(s: NimiAppScope, n: number) {
   const r = await kitchenCall(s, target.value!.targetRef, 'recipes', { page: n });
-  rows.value = r.items; pages.value = r.totalPages; page.value = n;
+  rows.value = r.items;
+  pages.value = r.totalPages;
+  page.value = n;
 }
-async function link(s: NimiAppScope) {
-  target.value = await primaryKitchen(s);
-  const r = await kitchenCall(s, target.value.targetRef, 'link', {});
-  if (!r.linked) { code.value = r.code; return; }
-  code.value = ''; linked.value = true;
-  if (can('recipes')) await load(s, 1);
-  if (can('lists')) lists.value = (await kitchenCall(s, target.value!.targetRef, 'lists', {})).lists;
+async function restoreKitchen(s: NimiAppScope) {
+  try {
+    const available = await primaryKitchen(s);
+    if (s.signal.aborted) return;
+    forgetKitchen();
+    target.value = available;
+    if (can('recipes')) await load(s, 1);
+    if (can('lists')) lists.value = (await kitchenCall(s, available.targetRef, 'lists', {})).lists;
+  } catch (e) {
+    if (s.signal.aborted) return;
+    forgetKitchen();
+    error.value = kitchenIssue(e);
+  }
 }
-async function read(s: NimiAppScope, slug: string) { recipe.value = await kitchenCall(s, target.value!.targetRef, 'recipe', { slug }); }
+async function read(s: NimiAppScope, slug: string) {
+  recipe.value = await kitchenCall(s, target.value!.targetRef, 'recipe', { slug });
+}
 async function importSource(s: NimiAppScope) {
   const { slug } = await kitchenCall(s, target.value!.targetRef, 'import', { source: draft.value });
-  notice.value = 'Saved to your PC kitchen.'; draft.value = '';
+  notice.value = t('Recipe saved to your PC kitchen.', '食谱已保存到 PC 厨房。');
+  draft.value = '';
   if (can('recipe')) await read(s, slug);
   if (can('recipes')) await load(s, 1);
 }
 async function plan(s: NimiAppScope) {
-  await kitchenCall(s, target.value!.targetRef, 'plan', { recipeId: recipe.value!.id, date: date.value });
-  notice.value = 'Dinner added to your meal plan.';
+  await kitchenCall(s, target.value!.targetRef, 'plan', {
+    recipeId: recipe.value!.id,
+    date: date.value,
+  });
+  notice.value = t('Dinner added to your meal plan.', '晚餐已加入饮食计划。');
 }
 async function showMeals(s: NimiAppScope) {
-  meals.value = (await kitchenCall(s, target.value!.targetRef, 'meals', { date: date.value })).meals;
-  if (!meals.value.length) notice.value = 'No meals planned for that day.';
+  meals.value = (
+    await kitchenCall(s, target.value!.targetRef, 'meals', { date: date.value })
+  ).meals;
+  if (!meals.value.length) notice.value = t('No meals planned for that day.', '当天没有安排餐点。');
 }
 async function showList(s: NimiAppScope) {
-  groceries.value = (await kitchenCall(s, target.value!.targetRef, 'list', { listId: listId.value })).items;
+  groceries.value = (
+    await kitchenCall(s, target.value!.targetRef, 'list', { listId: listId.value })
+  ).items;
 }
 async function shop(s: NimiAppScope) {
-  await kitchenCall(s, target.value!.targetRef, 'shop', { recipeId: recipe.value!.id, listId: listId.value });
-  notice.value = 'Ingredients added to your shopping list.';
+  await kitchenCall(s, target.value!.targetRef, 'shop', {
+    recipeId: recipe.value!.id,
+    listId: listId.value,
+  });
+  notice.value = t('Ingredients added to your shopping list.', '食材已加入购物清单。');
   if (can('list')) await showList(s);
 }
 </script>
 <template>
-  <header><img :src="icon" alt="" width="48" height="48"><div><strong>Mealie</strong><small>Kitchen companion</small></div><span>PC · {{ state.runtime.status }}</span></header>
+  <header class="top">
+    <div class="nav">
+      <a class="brand" href="/" @click.prevent="modelsOpen = false"
+        ><img :src="icon" alt="" width="38" height="38" /><strong>Mealie</strong></a
+      >
+      <div class="tools">
+        <button class="quiet" @click="changeLanguage">{{ zh ? 'English' : '中文' }}</button>
+        <button v-if="identity" class="quiet" @click="modelsOpen = !modelsOpen">
+          {{ t('Kitchen models', '厨房模型') }}
+        </button>
+        <button
+          v-if="identity"
+          class="quiet"
+          :aria-expanded="accountOpen"
+          @click="accountOpen = !accountOpen"
+        >
+          {{ runtimeLabel }}
+        </button>
+        <div v-if="accountOpen && identity" class="account">
+          <span>{{
+            state.identity.status === 'signed-in' ? state.identity.user?.displayName : ''
+          }}</span>
+          <p>{{ runtimeLabel }}</p>
+          <button v-if="retryAvailable" @click="session.connectRuntime()">
+            {{ t('Reconnect PC', '重新连接 PC') }}
+          </button>
+          <button v-if="scope" class="quiet" @click="session.disconnectRuntime()">
+            {{ t('Disconnect PC', '断开 PC') }}
+          </button>
+          <button class="quiet" :disabled="state.busy !== 'none'" @click="accountAction('signOut')">
+            {{ t('Sign out of this app', '退出此应用') }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
   <main>
-    <h1>Your kitchen</h1>
-    <section v-if="!identity"><h2>Open your kitchen on this device</h2><p>Sign in to Nimi. Your recipes and meal plans stay on your primary PC.</p><button v-if="session.account.kind === 'app-session'" @click="session.account.signIn()">Sign in to Nimi</button></section>
-    <section v-else-if="!scope"><h2>Connect to your primary PC</h2><p>Keep Mealie open on the PC. If an import or shopping update was interrupted, check the kitchen before trying again.</p><button @click="session.connectRuntime()">Connect PC</button></section>
-    <section v-else-if="!linked"><h2>Link your Mealie account</h2><p>Sign in to the kitchen on your PC. In Home, grant this Web source the kitchen operations you want to use.</p><p v-if="code">In the kitchen header choose <b>Link browser</b> and enter <strong>{{ code }}</strong>. This code expires in five minutes.</p><button :disabled="busy" @click="run(link)">{{ code ? 'Check approval' : 'Request kitchen link' }}</button></section>
-    <p role="alert" v-if="state.issue">{{ state.issue.message }} {{ state.issue.actionHint }}</p><p role="alert" v-if="error">{{ error }}</p><p role="status" v-if="notice || busy">{{ busy ? 'Working with your PC kitchen…' : notice }}</p>
-    <template v-if="linked">
-      <section v-if="can('recipes')"><h2>Recipe box</h2><p v-if="!rows.length">No recipes on this page.</p><ul><li v-for="r in rows" :key="r.id"><button class="link" :disabled="busy || !can('recipe')" @click="run(s => read(s, r.slug))">{{ r.name }}</button></li></ul><button :disabled="busy || page <= 1" @click="run(s => load(s, page - 1))">Previous</button> <button :disabled="busy || page >= pages" @click="run(s => load(s, page + 1))">Next</button></section>
-      <section v-if="can('import')"><h2>Import a family recipe</h2><label for="draft">Paste recipe notes, quantities and instructions</label><textarea id="draft" v-model="draft" :disabled="busy" rows="5" maxlength="48000"></textarea><p>Your PC’s configured text model will structure this source and save it as a recipe.</p><button :disabled="busy || !draft.trim()" @click="run(importSource)">Import with AI</button></section>
-      <section v-if="recipe"><h2>{{ recipe.name }}</h2><ul><li v-for="(v,i) in recipe.ingredients" :key="i">{{ v }}</li></ul><ol><li v-for="(v,i) in recipe.steps" :key="i">{{ v }}</li></ol><div v-if="can('plan')"><label>Dinner date <input v-model="date" type="date" :disabled="busy"></label> <button :disabled="busy || !date" @click="run(plan)">Plan this dinner</button></div></section>
-      <section v-if="can('meals')"><h2>Meal plan</h2><label>Day <input v-model="date" type="date" :disabled="busy"></label> <button :disabled="busy || !date" @click="run(showMeals)">Show meals</button><ul><li v-for="(m,i) in meals" :key="i">{{ m }}</li></ul></section>
-      <section v-if="can('lists')"><h2>Shopping list</h2><p v-if="!lists.length">Create a shopping list in the PC kitchen first.</p><template v-else><label>Household list <select v-model="listId" :disabled="busy"><option value="">Choose a list</option><option v-for="l in lists" :key="l.id" :value="l.id">{{ l.name || 'Untitled list' }}</option></select></label> <button v-if="can('list')" :disabled="busy || !listId" @click="run(showList)">Show items</button><p v-if="recipe && can('shop')"><button :disabled="busy || !listId" @click="run(shop)">Add ingredients for {{ recipe.name }}</button></p><p v-if="groceries?.length === 0">This list is empty.</p><ul><li v-for="(g,i) in groceries" :key="i">{{ g.text }} <small v-if="g.checked">(checked off)</small></li></ul></template></section>
-      <p>Missing a task? Review this source’s allowed kitchen operations in Home, then disconnect and reconnect.</p>
+    <section v-if="!identity" class="welcome card">
+      <div>
+        <h1>{{ t('Your kitchen notebook', '你的厨房手记') }}</h1>
+        <p>
+          {{
+            t(
+              'Open the recipes, dinner plans and shopping lists in your PC kitchen. Import family recipe notes with the model you choose.',
+              '打开 PC 厨房里的食谱、餐单与购物清单，也能用自己选的模型整理家传食谱。',
+            )
+          }}
+        </p>
+        <button
+          :disabled="state.identity.status === 'checking' || state.busy !== 'none'"
+          @click="state.pendingRevocation ? accountAction('signOut') : accountAction('signIn')"
+        >
+          {{
+            state.pendingRevocation
+              ? t('Finish signing out', '完成退出')
+              : t('Sign in to Nimi', '登录 Nimi')
+          }}
+        </button>
+        <a :href="zh ? introZh : introEn" target="_blank" rel="noopener">{{
+          t('About Mealie', '了解 Mealie')
+        }}</a>
+      </div>
+      <img src="../storefront/hero.webp" alt="" />
+    </section>
+    <template v-else>
+      <section v-if="!scope" class="connection" role="status">
+        <b>{{ runtimeLabel }}</b>
+        <p>
+          {{
+            t(
+              'Keep Mealie open on your PC. You can edit your notes while reconnecting. Check your kitchen before repeating an interrupted import.',
+              '请保持 PC 上的 Mealie 打开。重新连接时仍可编辑笔记；若导入中断，请先查看厨房里的食谱。',
+            )
+          }}
+        </p>
+        <button v-if="retryAvailable" @click="session.connectRuntime()">
+          {{ t('Reconnect PC', '重新连接 PC') }}
+        </button>
+      </section>
+      <ModelSettings
+        :key="identity"
+        :scope="scope"
+        :open="modelsOpen"
+        :zh="zh"
+        @ready="modelReady = $event"
+        @close="modelsOpen = false"
+      />
+      <div v-show="!modelsOpen">
+        <div class="page-title">
+          <h1>{{ t('My kitchen', '我的厨房') }}</h1>
+        </div>
+        <button v-if="scope" class="quiet" :disabled="busy" @click="run(restoreKitchen)">
+          {{ t('Refresh kitchen permissions', '刷新厨房权限') }}
+        </button>
+        <div v-if="target" class="workspace">
+          <section v-if="can('recipes')" class="card library">
+            <h2>{{ t('Recipe box', '食谱集') }}</h2>
+            <p v-if="!rows.length">{{ t('No recipes on this page.', '此页暂无食谱。') }}</p>
+            <ul class="recipe-list">
+              <li v-for="r in rows" :key="r.id">
+                <button
+                  class="link"
+                  :aria-pressed="recipe?.id === r.id"
+                  :disabled="!scope || busy || !can('recipe')"
+                  @click="run((s) => read(s, r.slug))"
+                >
+                  {{ r.name }}
+                </button>
+              </li>
+            </ul>
+            <div v-if="pages > 1" class="row">
+              <button
+                class="quiet"
+                :disabled="!scope || busy || page <= 1"
+                @click="run((s) => load(s, page - 1))"
+              >
+                {{ t('Previous', '上一页') }}</button
+              >{{ page }} / {{ pages
+              }}<button
+                class="quiet"
+                :disabled="!scope || busy || page >= pages"
+                @click="run((s) => load(s, page + 1))"
+              >
+                {{ t('Next', '下一页') }}
+              </button>
+            </div>
+          </section>
+          <div class="content">
+            <section v-if="recipe" class="card recipe">
+              <h2>{{ recipe.name }}</h2>
+              <h3>{{ t('Ingredients', '食材') }}</h3>
+              <ul>
+                <li v-for="(v, i) in recipe.ingredients" :key="i">{{ v }}</li>
+              </ul>
+              <h3>{{ t('Method', '做法') }}</h3>
+              <ol>
+                <li v-for="(v, i) in recipe.steps" :key="i">{{ v }}</li>
+              </ol>
+              <div v-if="can('plan')" class="row">
+                <label
+                  >{{ t('Dinner date', '晚餐日期') }}<input v-model="date" type="date"
+                /></label>
+                <button :disabled="!scope || busy || !date" @click="run(plan)">
+                  {{ t('Plan this dinner', '安排晚餐') }}
+                </button>
+              </div>
+            </section>
+            <section v-if="can('import')" class="card">
+              <h2>{{ t('Import a family recipe', '导入家传食谱') }}</h2>
+              <label for="draft">{{
+                t('Recipe notes, quantities and instructions', '食谱笔记、食材用量和做法')
+              }}</label><textarea
+                id="draft"
+                v-model="draft"
+                :disabled="busy"
+                rows="4"
+                maxlength="48000"
+              ></textarea>
+              <p>
+                {{
+                  t(
+                    'Your selected model structures these notes and saves a recipe to your PC kitchen.',
+                    '所选模型会将笔记整理成食谱，并存入 PC 厨房。',
+                  )
+                }}
+              </p>
+              <button
+                :disabled="!scope || busy || !draft.trim() || !modelReady"
+                @click="run(importSource)"
+              >
+                {{ t('Import with AI', '用 AI 导入') }}
+              </button>
+              <button v-if="!modelReady" class="quiet" @click="modelsOpen = true">
+                {{ t('Choose a ready text model', '选择就绪的文本模型') }}
+              </button>
+            </section>
+            <section v-if="can('meals')" class="card">
+              <h2>{{ t('Meal plan', '饮食计划') }}</h2>
+              <div class="row">
+                <label>{{ t('Day', '日期') }}<input v-model="date" type="date" /></label
+                ><button :disabled="!scope || busy || !date" @click="run(showMeals)">
+                  {{ t('Show meals', '查看餐点') }}
+                </button>
+              </div>
+              <ul>
+                <li v-for="(m, i) in meals" :key="i">{{ m }}</li>
+              </ul>
+            </section>
+            <section v-if="can('lists')" class="card">
+              <h2>{{ t('Shopping list', '购物清单') }}</h2>
+              <p v-if="!lists.length">
+                {{
+                  t(
+                    'Create a shopping list in your PC kitchen first.',
+                    '请先在 PC 厨房创建购物清单。',
+                  )
+                }}
+              </p>
+              <template v-else
+                ><label
+                  >{{ t('Household list', '家庭清单')
+                  }}<select v-model="listId">
+                    <option value="">{{ t('Choose a list', '选择清单') }}</option>
+                    <option v-for="l in lists" :key="l.id" :value="l.id">
+                      {{ l.name || t('Untitled', '未命名') }}
+                    </option>
+                  </select></label
+                >
+                <button
+                  v-if="can('list')"
+                  :disabled="!scope || busy || !listId"
+                  @click="run(showList)"
+                >
+                  {{ t('Show items', '查看条目') }}
+                </button>
+                <button
+                  v-if="recipe && can('shop')"
+                  :disabled="!scope || busy || !listId"
+                  @click="run(shop)"
+                >
+                  {{ t('Add recipe ingredients', '加入食谱所需食材') }}
+                </button>
+                <p v-if="groceries?.length === 0">{{ t('This list is empty.', '清单为空。') }}</p>
+                <ul>
+                  <li v-for="(g, i) in groceries" :key="i">
+                    {{ g.text }} {{ g.checked ? t('(checked off)', '（已购）') : '' }}
+                  </li>
+                </ul></template
+              >
+            </section>
+          </div>
+        </div>
+      </div>
     </template>
-    <footer v-if="identity"><button v-if="scope" @click="session.disconnectRuntime()">Disconnect PC</button> <button v-if="session.account.kind === 'app-session'" @click="session.account.signOut()">Sign out</button></footer>
+    <p v-if="state.issue && state.runtime.status !== 'recovering'" role="alert">
+      {{ state.issue.message }}
+    </p>
+    <p v-if="error" role="alert">{{ error }}</p>
+    <p v-if="notice || busy" role="status">
+      {{ busy ? t('Working with your PC kitchen…', '正在访问 PC 厨房…') : notice }}
+    </p>
   </main>
 </template>
-<style>html{font:16px/1.5 system-ui,sans-serif;color:#382a20;background:#faf7f1}body{margin:0}header{display:flex;align-items:center;gap:.8rem;background:#763a13;color:white;padding:.8rem max(1rem,calc((100vw - 54rem)/2))}header strong{font-size:1.45rem}header small{display:block}header span{margin-left:auto}main{max-width:54rem;padding:1rem;margin:auto}section{background:white;border:1px solid #dbcdbb;border-radius:.7rem;padding:1.3rem;margin:1rem 0}h1,h2{line-height:1.2}h2{margin-top:0}button,input,textarea,select{font:inherit}button{padding:.35rem .8rem;border:1px solid #87532d;border-radius:.4rem;background:#75421d;color:white;cursor:pointer}button:disabled{opacity:.55;cursor:default}.link{background:transparent;color:#733c11;border:0;text-align:left}textarea{display:block;box-sizing:border-box;width:100%;padding:.7rem}input,select{padding:.3rem}li{margin:.25rem 0}footer{padding-bottom:2rem}[role=alert]{color:#932d24}</style>

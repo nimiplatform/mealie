@@ -26,7 +26,7 @@ ALEMBIC_DIR = Path(__file__).parent.parent / "alembic"
 logger = root_logger.get_logger()
 
 
-def init_db(session: orm.Session) -> None:
+def init_db(session: orm.Session, seed_user: Callable[[AllRepositories], None] = default_user_init) -> None:
     settings = get_app_settings()
 
     instance_repos = get_repositories(session)
@@ -37,7 +37,7 @@ def init_db(session: orm.Session) -> None:
     if default_household is None:
         default_household = default_household_init(group_repos, settings.DEFAULT_HOUSEHOLD)
     household_repos = get_repositories(session, group_id=default_group.id, household_id=default_household.id)
-    default_user_init(household_repos)
+    seed_user(household_repos)
 
 
 def default_group_init(repos: AllRepositories, name: str) -> GroupOut:
@@ -86,7 +86,7 @@ def connect(session: orm.Session) -> bool:
         return False
 
 
-def main():
+def main(seed_user: Callable[[AllRepositories], None] = default_user_init):
     # Wait for database to connect
     max_retry = 10
     wait_seconds = 1
@@ -132,7 +132,7 @@ def main():
 
         else:
             logger.info("Database contains no users, initializing...")
-            init_db(session)
+            init_db(session, seed_user)
 
 
 if __name__ == "__main__":

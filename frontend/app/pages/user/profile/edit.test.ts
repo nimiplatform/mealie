@@ -45,15 +45,16 @@ describe("profile email validation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.updateOne.mockResolvedValue({ response: { status: 200 } });
+    vi.stubGlobal("useRuntimeConfig", () => ({ public: { nimiDesktop: false } }));
     vi.stubGlobal("definePageMeta", vi.fn());
     vi.stubGlobal("useSeoMeta", vi.fn());
   });
 
   afterEach(() => vi.unstubAllGlobals());
 
-  async function submitWithEmail(email: string) {
+  function mountProfile(email: string) {
     vi.stubGlobal("useMealieAuth", () => ({ user: ref(mockUser(email)), getSession: mocks.getSession }));
-    const wrapper = mount(ProfileEditPage, {
+    return mount(ProfileEditPage, {
       global: {
         plugins: [
           createVuetify({ components }),
@@ -72,6 +73,18 @@ describe("profile email validation", () => {
         mocks: { $appInfo: { allowPasswordLogin: true }, $globals: { icons: {} } },
       },
     });
+  }
+
+  test("Nimi kitchens keep activity preferences and omit the credentials form", () => {
+    vi.stubGlobal("useRuntimeConfig", () => ({ public: { nimiDesktop: true } }));
+    const wrapper = mountProfile("user@example.com");
+    expect(wrapper.find("form").exists()).toBe(false);
+    expect(wrapper.text()).toContain(messages.user["default-activity"]);
+    wrapper.unmount();
+  });
+
+  async function submitWithEmail(email: string) {
+    const wrapper = mountProfile(email);
     try {
       await (wrapper.vm as unknown as { updateUser: () => Promise<void> }).updateUser();
       await flushPromises();

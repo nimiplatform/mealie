@@ -22,7 +22,7 @@
       </template>
     </BasePageTitle>
 
-    <section class="mt-5">
+    <section v-if="!nimiDesktop" class="mt-5">
       <ToggleState tag="article">
         <template #activator="{ toggle, modelValue: toggleState }">
           <v-btn
@@ -239,6 +239,7 @@ definePageMeta({
 });
 
 const i18n = useI18n();
+const { nimiDesktop } = useRuntimeConfig().public;
 const auth = useMealieAuth();
 const { getDefaultActivityLabels, getActivityLabel, getActivityKey } = useDefaultActivity();
 const user = computed(() => auth.user.value);

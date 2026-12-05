@@ -44,7 +44,6 @@
     <v-spacer />
 
     <AppKitchenModels />
-    <AppKitchenLink v-if="loggedIn" />
 
     <!-- Navigation Menu -->
     <template v-if="menu">
@@ -73,7 +72,7 @@
         <v-icon> {{ $globals.icons.search }}</v-icon>
       </v-btn>
       <v-btn
-        v-if="loggedIn"
+        v-if="loggedIn && !nimiDesktop"
         :variant="smAndUp ? 'text' : undefined"
         :icon="xs"
         @click="logout()"
@@ -84,7 +83,7 @@
         {{ smAndUp ? $t("user.logout") : "" }}
       </v-btn>
       <v-btn
-        v-else
+        v-else-if="!nimiDesktop"
         variant="text"
         nuxt
         to="/login"
@@ -108,6 +107,7 @@ defineProps({
     default: true,
   },
 });
+const { nimiDesktop } = useRuntimeConfig().public;
 const auth = useMealieAuth();
 const { loggedIn } = useLoggedInState();
 const route = useRoute();

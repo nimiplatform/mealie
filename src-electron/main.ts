@@ -37,8 +37,7 @@ const appIconPath = path.join(currentDir, process.platform === 'win32' ? 'app-ic
 if (IS_PRODUCTION_BUNDLE && !existsSync(appIconPath)) throw new Error('Packaged App icon is missing.');
 const windowIcon = existsSync(appIconPath) ? appIconPath : undefined;
 const preloadPath = path.join(currentDir, 'preload.cjs');
-// Chromium's session-cookie store requires an HTTP(S) origin. This reserved host is
-// served exclusively from packaged files by the handler below, never from DNS.
+// The reserved renderer origin serves only the bundled application.
 const productionRendererUrl = 'https://mealie.invalid/';
 const developmentRendererUrl = readDevelopmentRendererUrl();
 const rendererUrl = developmentRendererUrl || productionRendererUrl;
@@ -51,7 +50,7 @@ if (process.platform === 'win32') {
   app.setAppUserModelId(IS_PRODUCTION_BUNDLE ? NATIVE_BUNDLE_IDENTIFIER : `ai.nimi.dev.apps.${APP_ID}`);
 }
 const chromeHost = createNimiElectronAppChromeHost({
-  metadata: { name: "Mealie", version: "3.31.0" },
+  metadata: { name: "Mealie", version: "3.31.1-nimi.1" },
   allowedRendererUrls, app, titleBarStyle: 'native',
   menu: { buildFromTemplate: template => Menu.buildFromTemplate(template as Electron.MenuItemConstructorOptions[]), setApplicationMenu: menu => Menu.setApplicationMenu(menu as Electron.Menu | null) },
 });
@@ -59,6 +58,7 @@ protocol.registerSchemesAsPrivileged([
   NIMI_ELECTRON_APP_ASSET_PROTOCOL_REGISTRATION,
 ]);
 let kitchen: Kitchen | undefined;
+let generation = 0;
 let companion: KitchenCompanion | undefined;
 
 void app.whenReady().then(async () => {
@@ -71,48 +71,26 @@ void app.whenReady().then(async () => {
     ipcMain,
     onSessionReady: services => {
       kitchen = new Kitchen(services, appRoot, path.join(app.getPath('appData'), 'Mealie for Nimi'), IS_PRODUCTION_BUNDLE);
-      companion = new KitchenCompanion(services.integration, kitchen, async () => {
-        const [cookie] = await session.defaultSession.cookies.get({ url: rendererUrl, name: 'mealie.access_token' });
-        return cookie?.value;
-      });
+      companion = new KitchenCompanion(services.integration, kitchen);
       void companion.serve().catch(e => console.warn('[mealie-companion]', e instanceof Error ? e.message : 'Unavailable'));
     },
-    appCommandHandlers: {
-      'kitchen.approve': async ({ payload }) => {
-        if (!companion || typeof payload.code !== 'string' || !/^\d{6}$/.test(payload.code)) throw new Error('Enter the code shown in the companion.');
-        await companion.approve(payload.code); return { linked: true };
-      },
-      'kitchen.revoke': () => { if (!companion) throw new Error('No active kitchen.'); companion.revoke(); return { closed: true }; },
-    },
-    onSessionInvalidated: () => { companion?.stop(); companion = undefined; kitchen?.stop(); kitchen = undefined; resetAccountScopedRenderer(); },
+    onSessionInvalidated: () => { generation++; companion?.stop(); companion = undefined; kitchen?.stop(); kitchen = undefined; resetAccountScopedRenderer(); },
   });
   const renderer = new URL(rendererUrl);
   protocol.handle(renderer.protocol.slice(0, -1), async request => {
     const url = new URL(request.url);
     if (url.host !== renderer.host) return new Response(null, { status: 403 });
     if (url.pathname.startsWith('/api/')) {
+      const origin = request.headers.get('origin');
+      if ((origin && origin !== renderer.origin) || request.headers.get('sec-fetch-site') === 'cross-site') {
+        return new Response(null, { status: 403 });
+      }
+      const requestGeneration = generation;
       try {
         await bridge.prepareSession(request.signal);
-        if (!kitchen) throw new Error('Mealie kitchen is not connected');
+        if (!kitchen || requestGeneration !== generation) throw new Error('Mealie kitchen session ended');
         const response = await kitchen.request(url.pathname, url.search, request);
         const headers = new Headers(response.headers);
-        if (url.pathname === '/api/auth/logout' && response.ok) companion?.revoke();
-        // Electron's protocol.handle responses do not update Chromium's cookie jar.
-        // Only accept the kitchen's own auth cookies on auth routes; never log their values.
-        if (url.pathname.startsWith('/api/auth/')) {
-          for (const field of response.headers.getSetCookie()) {
-            const [pair, ...attributes] = field.split(';').map(value => value.trim());
-            const split = pair!.indexOf('=');
-            const name = pair!.slice(0, split), value = pair!.slice(split + 1);
-            if (!['mealie.access_token', 'mealie.oidc_id_token'].includes(name)) continue;
-            const maxAge = attributes.find(a => /^max-age=/iu.test(a))?.slice(8);
-            const cookiePath = name === 'mealie.access_token' ? '/' : '/api/auth';
-            if (maxAge === '0') await session.defaultSession.cookies.remove(new URL(cookiePath, rendererUrl).href, name);
-            else await session.defaultSession.cookies.set({ url: rendererUrl, name, value, path: cookiePath,
-              secure: renderer.protocol === 'https:', httpOnly: name === 'mealie.oidc_id_token', sameSite: 'lax',
-              ...(maxAge !== undefined ? { expirationDate: Date.now() / 1000 + Number(maxAge) } : {}) });
-          }
-        }
         headers.delete('set-cookie');
         // Node fetch decodes transfer/content encodings. Never execute a kitchen upload as a Host page.
         headers.delete('content-encoding'); headers.delete('content-length'); headers.delete('transfer-encoding');

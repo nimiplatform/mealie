@@ -282,6 +282,26 @@ describe("useShoppingListItemActions", () => {
       expect(deleteMany).not.toHaveBeenCalled();
     });
   });
+  test("keeps offline writes in the kitchen where they were queued", async () => {
+    const originalConfig = useRuntimeConfig;
+    const owner = ref({ id: "owner-a" });
+    vi.stubGlobal("useRuntimeConfig", () => ({ public: { nimiDesktop: true } }));
+    vi.stubGlobal("useMealieAuth", () => ({ user: owner }));
+    try {
+      const a = useShoppingListItemActions("shared-test-list");
+      a.createItem(MOCK_ITEM);
+      await nextTick();
+      owner.value = { id: "owner-b" };
+      const b = useShoppingListItemActions("shared-test-list");
+      expect(b.__testing__.queue.create).toHaveLength(0);
+      expect(a.__testing__.queue.create).toHaveLength(1);
+    } finally {
+      vi.stubGlobal("useRuntimeConfig", originalConfig);
+      localStorage.removeItem("shopping-list-queue:owner-a");
+      localStorage.removeItem("shopping-list-queue:owner-b");
+    }
+  });
+
   describe("getQueue", () => {
     test("fetches from local storage if available", () => {
       const { queue, createEmptyQueue } = useShoppingListItemActions("list_id").__testing__;

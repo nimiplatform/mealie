@@ -1,12 +1,5 @@
 {
   "nimi": {
-    "link-browser": "连接浏览器",
-    "link-help": "输入 Mealie 网页上显示的验证码，允许该 Nimi 来源使用你已登录的厨房查看食谱、安排晚餐和购物。不要批准他人发来的验证码。",
-    "code": "浏览器验证码",
-    "approve": "允许访问",
-    "revoke": "断开所有浏览器",
-    "linked": "已允许。请返回浏览器检查授权。",
-    "revoked": "已取消浏览器访问。",
     "models": "厨房模型",
     "connected": "已连接",
     "disconnected": "未连接",

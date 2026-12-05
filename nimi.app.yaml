@@ -3,7 +3,7 @@ profile: standalone
 app_id: io.github.nimiplatform.mealie
 public_slug: mealie
 display_name: Mealie
-version: 3.31.0
+version: 3.31.1-nimi.1
 app_access:
   - runtime.consume
   - integration.provide
@@ -48,7 +48,7 @@ safety_profile:
   data_practices:
     publisher_direct_external_network: false
     telemetry: []
-    third_party_account: required
+    third_party_account: none
     user_content_sharing: public
     commercial_features: []
     sensitive_data_categories: []
@@ -106,3 +106,11 @@ metadata:
           title: { en: From toast to a shopping list, zh: 从一道吐司生成购物清单 }
           caption: { en: Four ingredients for mint cucumber toast on a picnic shopping list in the PC kitchen., zh: 野餐购物清单中列出薄荷黄瓜吐司所需的四项食材。 }
           alt: { en: 'A Mealie shopping list with sourdough bread, cucumber, mint and yogurt.', zh: Mealie 购物清单中列出了酸面包、黄瓜、薄荷叶和酸奶。 }
+        - id: web-kitchen
+          kind: poster
+          target_carrier: hosted-web
+          is_fictional_sample: true
+          default: storefront/web-kitchen.png
+          title: { en: A recipe from the PC kitchen, zh: 在网页打开 PC 厨房食谱 }
+          caption: { en: Garden pea toast saved from recipe notes and reopened in the Web companion., zh: 将豌豆吐司笔记整理成食谱后，在网页厨房重新查看食材和做法。 }
+          alt: { en: Mealie Web shows a garden pea toast recipe with five ingredients and two steps., zh: Mealie 网页厨房展示豌豆吐司的五项食材和两个制作步骤。 }

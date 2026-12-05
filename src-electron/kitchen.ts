@@ -1,5 +1,5 @@
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { asNimiError } from '@nimiplatform/sdk';
@@ -17,18 +17,8 @@ export class Kitchen {
     this.ready.catch(() => this.stop());
   }
   private async start(root: string, storage: string, packaged: boolean): Promise<number> {
-    const file = 'kitchen/workspace.json';
-    let record: unknown;
-    try { record = (await this.services.storage.readJson(file)).value; }
-    catch (e) { if (!['NOT_FOUND', 'not-found'].includes(asNimiError(e).reasonCode)) throw e; }
+    const data = path.join(storage, 'kitchens', (await kitchenWorkspace(this.services.storage.assets)).slice('sha256:'.length));
     this.lifetime.signal.throwIfAborted();
-    if (record == null) {
-      const identity = randomUUID();
-      await this.services.storage.writeJson(file, identity);
-      record = identity;
-    }
-    if (typeof record !== 'string' || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/u.test(record)) throw new Error('Invalid kitchen storage reference');
-    const data = path.join(storage, 'kitchens', record);
     await mkdir(data, { recursive: true, mode: 0o700 });
     this.lifetime.signal.throwIfAborted();
     const win = process.platform === 'win32';
@@ -38,7 +28,7 @@ export class Kitchen {
       cwd: packaged ? data : root, stdio: 'pipe', windowsHide: true,
       env: { HOME: process.env.HOME, SYSTEMROOT: process.env.SYSTEMROOT, TEMP: process.env.TEMP, TMPDIR: process.env.TMPDIR,
         PATH: packaged ? workerDir : process.env.PATH, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8:strict', PYTHONUNBUFFERED: '1', PYTHONNOUSERSITE: '1',
-        LANG: 'en_US.UTF-8', PYTHON_DOTENV_DISABLED: '1', PRODUCTION: 'true', DATA_DIR: data, MEALIE_HOST_KEY: this.key,
+        LANG: 'en_US.UTF-8', PYTHON_DOTENV_DISABLED: '1', PRODUCTION: 'true', ALLOW_PASSWORD_LOGIN: 'false', DATA_DIR: data, MEALIE_HOST_KEY: this.key,
         NLTK_DATA: packaged ? path.join(workerDir, '_internal/nltk_data') : path.join(root, '.nimi/local/nltk_data'),
       },
     });
@@ -76,7 +66,7 @@ export class Kitchen {
     const url = new URL(`http://127.0.0.1:${port}`);
     url.pathname = pathname; url.search = query;
     const headers = new Headers();
-    for (const name of ['content-type', 'accept', 'accept-language', 'authorization', 'range', 'cookie']) {
+    for (const name of ['content-type', 'accept', 'accept-language', 'range']) {
       const value = request.headers.get(name); if (value) headers.set(name, value);
     }
     headers.set('x-mealie-host', this.key);
@@ -87,5 +77,22 @@ export class Kitchen {
     if (this.lifetime.signal.aborted) return;
     this.lifetime.abort(); for (const task of this.tasks.values()) task.abort(); this.tasks.clear();
     this.child?.kill();
+  }
+}
+
+/** An account/installation owns the seed through App Storage. The on-disk directory
+ * exposes only its digest, which cannot be supplied as a seed to select another kitchen. */
+export async function kitchenWorkspace(assets: NimiElectronAppBusinessServices['storage']['assets']): Promise<string> {
+  const relativePath = 'kitchen/owner.bin';
+  try {
+    return (await assets.stat(relativePath)).sha256;
+  } catch (error) {
+    if (!['APP_STORAGE_ENTRY_NOT_FOUND', 'not-found'].includes(asNimiError(error).reasonCode)) throw error;
+  }
+  try {
+    return (await assets.write({ relativePath, mediaType: 'application/octet-stream', body: randomBytes(32), overwrite: false })).sha256;
+  } catch (error) {
+    if (!['APP_STORAGE_ENTRY_ALREADY_EXISTS', 'already-exists'].includes(asNimiError(error).reasonCode)) throw error;
+    return (await assets.stat(relativePath)).sha256;
   }
 }

@@ -68,7 +68,7 @@ function getErrorDetailMessage(detail: unknown): string | null {
 }
 
 export default defineNuxtPlugin((nuxtApp) => {
-  const tokenName = useRuntimeConfig().public.AUTH_TOKEN;
+  const { AUTH_TOKEN: tokenName, nimiDesktop } = useRuntimeConfig().public;
   const axiosInstance = axios.create({
     // timeout removed to allow backend to handle timeouts
     baseURL: "/", // api calls already pass with /api
@@ -77,7 +77,7 @@ export default defineNuxtPlugin((nuxtApp) => {
 
   axiosInstance.interceptors.request.use(
     (config) => {
-      const token = readTokenCookie(tokenName);
+      const token = nimiDesktop ? null : readTokenCookie(tokenName);
       if (token) {
         config.headers.Authorization = `Bearer ${token}`;
       }
@@ -117,6 +117,7 @@ export default defineNuxtPlugin((nuxtApp) => {
       if (
         error?.response?.status === 401
         && config
+        && !nimiDesktop
         && !config._retriedAfterRefresh
         && !NO_REFRESH_PATHS.some(path => config.url?.startsWith(path))
         && readTokenCookie(tokenName)
@@ -164,7 +165,7 @@ export default defineNuxtPlugin((nuxtApp) => {
       const isLoggingOut = config?.url?.startsWith("/api/auth/logout") ?? false;
 
       // If we receive a 401 Unauthorized response, clear the token cookie and redirect to login
-      if (error?.response?.status === 401 && !isLoggingOut) {
+      if (!nimiDesktop && error?.response?.status === 401 && !isLoggingOut) {
         // If tokenCookie is not set, we may just be an unauthenticated user using the wrong API, so don't redirect
         if (readTokenCookie(tokenName)) {
           nuxtApp.runWithContext(() => useAuthBackend().setToken(null));

@@ -21,7 +21,7 @@
       >
         <v-card-actions class="d-flex justify-center my-4">
           <v-btn
-            v-if="user.canInvite"
+            v-if="!nimiDesktop && user.canInvite"
             variant="outlined"
             rounded
             :prepend-icon="$globals.icons.createAlt"
@@ -29,7 +29,7 @@
             @click="inviteDialog = true"
           />
         </v-card-actions>
-        <UserInviteDialog v-model="inviteDialog" />
+        <UserInviteDialog v-if="!nimiDesktop" v-model="inviteDialog" />
       </v-card>
     </section>
     <section class="my-3">
@@ -99,7 +99,7 @@
             {{ $t('profile.user-settings-description') }}
           </UserProfileLinkCard>
         </v-col>
-        <AdvancedOnly>
+        <AdvancedOnly v-if="!nimiDesktop">
           <v-col
             cols="12"
             sm="12"
@@ -159,7 +159,7 @@
           </UserProfileLinkCard>
         </v-col>
         <v-col
-          v-if="user.canManage"
+          v-if="!nimiDesktop && user.canManage"
           cols="12"
           sm="12"
           md="6"
@@ -291,6 +291,7 @@ definePageMeta({
 });
 
 const i18n = useI18n();
+const { nimiDesktop } = useRuntimeConfig().public;
 const auth = useMealieAuth();
 const { $appInfo } = useNuxtApp();
 const route = useRoute();
@@ -327,7 +328,7 @@ const { data: stats } = useAsyncData(useAsyncKey(), async () => {
 const filteredStats = computed(() => {
   const statsData = stats.value;
   if (!statsData) return {};
-  if (!user.value?.canManage) {
+  if (nimiDesktop || !user.value?.canManage) {
     const { totalUsers, ...rest } = statsData;
     return rest;
   }

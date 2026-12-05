@@ -59,12 +59,12 @@ const topLinks: SidebarLinks = [
   //   title: "Analytics",
   //   restricted: true,
   // },
-  {
+  ...(!useRuntimeConfig().public.nimiDesktop ? [{
     icon: $globals.icons.user,
     to: "/admin/manage/users",
     title: i18n.t("user.users"),
     restricted: true,
-  },
+  }] : []),
   {
     icon: $globals.icons.household,
     to: "/admin/manage/households",

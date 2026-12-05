@@ -1,9 +1,9 @@
 import type { NimiAppScope } from '@nimiplatform/kit/core/app-session';
-const id = 'io.github.nimiplatform.mealie.kitchen.v1';
+const id = 'io.github.nimiplatform.mealie.kitchen.v2';
 export async function primaryKitchen(scope: NimiAppScope) {
-  const targets = (await scope.client.integration.listCatalog()).filter(t => t.kind === 'app' && t.available && t.integrationId === id && t.permittedOperations.includes('kitchen.link'));
+  const targets = (await scope.client.integration.listCatalog()).filter(t => t.kind === 'app' && t.available && t.integrationId === id && t.permittedOperations.length > 0);
   scope.signal.throwIfAborted();
-  if (targets.length !== 1) throw new Error(targets.length ? 'Select one primary Mealie kitchen in Home.' : 'Open Mealie on your PC and grant this Web source access to the kitchen operations in Home.');
+  if (targets.length !== 1) throw new Error(targets.length ? 'KITCHEN_MULTIPLE_PROVIDERS' : 'KITCHEN_PROVIDER_UNAVAILABLE');
   return targets[0];
 }
 /** Poll the accepted call; never resubmit a write on recovery. */

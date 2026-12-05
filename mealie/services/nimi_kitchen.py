@@ -9,7 +9,20 @@ from contextvars import ContextVar
 from typing import BinaryIO, Literal
 from uuid import uuid4
 
+from fastapi import Depends, FastAPI, HTTPException
+from sqlalchemy.orm import Session
 from starlette.types import ASGIApp
+
+from mealie.core.dependencies.dependencies import (
+    get_current_user,
+    get_integration_id,
+    is_logged_in,
+    try_get_current_user,
+)
+from mealie.db.db_setup import generate_session
+from mealie.repos.all_repositories import get_repositories
+from mealie.repos.repository_factory import AllRepositories
+from mealie.schema.user.user import DEFAULT_INTEGRATION_ID, PrivateUser
 
 MAX_FRAME = 64 * 1024 * 1024
 selections: ContextVar[frozenset[str]] = ContextVar("recipe_model_selections", default=frozenset())
@@ -90,24 +103,72 @@ async def recipe_ai(operation: Literal["recipe.structure", "recipe.transcribe"],
     return await _pipe.call(operation, data)
 
 
-def serve_kitchen(app: ASGIApp, output: BinaryIO, secret: bytes) -> None:
-    import hmac
-    import socket
+KITCHEN_OWNER = "nimi-kitchen-owner"
 
-    import uvicorn
+
+def seed_kitchen_owner(repos: AllRepositories) -> None:
+    repos.users.create(
+        {
+            "full_name": "Kitchen owner",
+            "username": KITCHEN_OWNER,
+            "email": "kitchen-owner@example.com",
+            "password": "!",  # Unusable password hash. The verified Host owns this worker's lifetime.
+            "admin": True,
+        }
+    )
+
+
+def kitchen_owner(session: Session = Depends(generate_session)) -> PrivateUser:
+    user = get_repositories(session, group_id=None, household_id=None).users.get_by_username(KITCHEN_OWNER)
+    if user is None:
+        raise HTTPException(403, "Kitchen owner unavailable")
+    return user
+
+
+def kitchen_application(app: FastAPI, secret: bytes) -> ASGIApp:
+    import hmac
+
     from starlette.responses import Response
+
+    app.state.seed_user = seed_kitchen_owner
+    app.dependency_overrides.update(
+        {
+            get_current_user: kitchen_owner,
+            try_get_current_user: kitchen_owner,
+            get_integration_id: lambda: DEFAULT_INTEGRATION_ID,
+            is_logged_in: lambda: True,
+        }
+    )
 
     async def guarded(scope, receive, send):
         if scope["type"] != "http":
             return await app(scope, receive, send)
         headers = dict(scope["headers"])
-        if not hmac.compare_digest(headers.get(b"x-mealie-host", b""), secret):
+        if not secret or not hmac.compare_digest(headers.get(b"x-mealie-host", b""), secret):
             return await Response(status_code=403)(scope, receive, send)
+        path = scope["path"].rstrip("/")
+        account_routes = ("/api/auth", "/api/admin/users", "/api/households/invitations", "/api/households/permissions")
+        if any(path == prefix or path.startswith(prefix + "/") for prefix in account_routes):
+            return await Response(status_code=404)(scope, receive, send)
+        if path.startswith("/api/users/"):
+            parts = path.split("/")[3:]
+            if parts != ["self"] and (len(parts) < 2 or parts[1] not in {"favorites", "ratings", "image"}):
+                return await Response(status_code=404)(scope, receive, send)
         flags = selections.set(frozenset(headers.get(b"x-mealie-models", b"").decode("ascii").split()))
         try:
             await app(scope, receive, send)
         finally:
             selections.reset(flags)
+
+    return guarded
+
+
+def serve_kitchen(app: FastAPI, output: BinaryIO, secret: bytes) -> None:
+    import socket
+
+    import uvicorn
+
+    guarded = kitchen_application(app, secret)
 
     async def serve() -> None:
         global _pipe

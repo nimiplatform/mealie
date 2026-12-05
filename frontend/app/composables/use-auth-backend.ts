@@ -116,7 +116,7 @@ export const useAuthBackend = function (): AuthState {
   }
 
   async function getSession(): Promise<void> {
-    if (!accessToken.value) {
+    if (!runtimeConfig.public.nimiDesktop && !accessToken.value) {
       authUser.value = null;
       authStatus.value = "unauthenticated";
       return;
@@ -129,6 +129,10 @@ export const useAuthBackend = function (): AuthState {
       authStatus.value = "authenticated";
     }
     catch (error: any) {
+      if (runtimeConfig.public.nimiDesktop) {
+        resetAuth();
+        throw createError({ statusCode: 503, statusMessage: "Kitchen unavailable. Reopen Mealie from Nimi Home." });
+      }
       console.error("Failed to fetch user session:", error);
       handleAuthError(error);
       authStatus.value = "unauthenticated";

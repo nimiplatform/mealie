@@ -12,7 +12,7 @@
     "lint": "pnpm lint:security && pnpm lint:js",
     "lint:log": "pnpm lint:js --debug",
     "test": "vitest",
-    "test:ci": "vitest --watch=false",
+    "test:ci": "nuxt prepare && vitest --watch=false",
     "test:coverage": "vitest run --coverage",
     "test:ui": "pnpm run vitest --api.host=0.0.0.0 --ui --coverage",
     "cleanup": "nuxt cleanup"

@@ -356,6 +356,7 @@ function getAdminStatsIcon(key: string) {
   return adminStatsIcon[key] ?? $globals.icons.primary;
 }
 
+const { nimiDesktop } = useRuntimeConfig().public;
 const adminStatsTo = computed<{ [key: string]: string }>(() => {
   return {
     totalUsers: "/admin/manage/users",
@@ -365,6 +366,7 @@ const adminStatsTo = computed<{ [key: string]: string }>(() => {
 });
 
 function getAdminStatsTo(key: string) {
+  if (nimiDesktop && key === "totalUsers") return undefined;
   return adminStatsTo.value[key] ?? undefined;
 }
 

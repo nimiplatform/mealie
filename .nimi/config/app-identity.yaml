@@ -1,6 +1,6 @@
 app_id: io.github.nimiplatform.mealie
 display_name: Mealie
-version: 3.31.0
+version: 3.31.1-nimi.1
 npm_package_name: mealie-nimi
 cargo_package_name: mealie-nimi-shell
 native_bundle_identifier: ai.nimi.apps.io.github.nimiplatform.mealie

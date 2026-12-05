@@ -1,5 +1,8 @@
 import { config } from "@vue/test-utils";
 import { createI18n } from "vue-i18n";
+import { vi } from "vitest";
+
+vi.stubGlobal("useRuntimeConfig", () => ({ public: { nimiDesktop: false } }));
 
 function loadEnLocales() {
   /* eslint-disable @typescript-eslint/no-require-imports */

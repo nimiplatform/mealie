@@ -16,6 +16,20 @@ export default defineNuxtConfig({
     "@nuxt/eslint",
   ],
   plugins: nimiDesktop ? [fileURLToPath(new URL("./nimi/desktop.client.ts", import.meta.url))] : [],
+  hooks: {
+    'pages:extend'(pages) {
+      if (!nimiDesktop) return;
+      const accountPage = /[/\\]pages[/\\](?:login|forgot-password|reset-password|register|admin[/\\]setup|admin[/\\]manage[/\\]users|household[/\\]members|user[/\\]profile[/\\]api-tokens)(?:\.vue$|[/\\])/;
+      function removeAccountPages(items: typeof pages) {
+        for (let i = items.length - 1; i >= 0; i--) {
+          const page = items[i]!;
+          if (page.file && accountPage.test(page.file)) items.splice(i, 1);
+          else if (page.children) removeAccountPages(page.children);
+        }
+      }
+      removeAccountPages(pages);
+    },
+  },
   ssr: false,
 
   components: [

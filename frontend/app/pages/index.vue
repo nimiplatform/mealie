@@ -12,6 +12,7 @@ definePageMeta({
   layout: "blank",
 });
 
+const { nimiDesktop } = useRuntimeConfig().public;
 const auth = useMealieAuth();
 const { $axios } = useNuxtApp();
 const router = useRouter();
@@ -38,7 +39,7 @@ useAsyncData(useAsyncKey(), async () => {
       activityPreferences.value.defaultActivity,
       groupSlug.value,
     );
-    if (!isDemo && isFirstLogin && auth.user.value?.admin) {
+    if (!nimiDesktop && !isDemo && isFirstLogin && auth.user.value?.admin) {
       router.push("/admin/setup");
     }
     else if (defaultActivityRoute) {

@@ -3,7 +3,6 @@ import { useUserApi } from "~/composables/api";
 import type { ShoppingListItemOut, ShoppingListOut } from "~/lib/api/types/household";
 import type { RequestResponse } from "~/lib/api/types/non-generated";
 
-const localStorageKey = "shopping-list-queue";
 const queueTimeout = 5 * 60 * 1000; // 5 minutes
 
 type ItemQueueType = "create" | "update" | "delete";
@@ -23,7 +22,13 @@ interface Storage {
 export function useShoppingListItemActions(shoppingListId: string) {
   const isOnline = useOnline();
   const api = useUserApi();
-  const storage = useLocalStorage(localStorageKey, {} as Storage, { deep: true });
+  let storageKey = "shopping-list-queue";
+  if (useRuntimeConfig().public.nimiDesktop) {
+    const owner = useMealieAuth().user.value;
+    if (!owner) throw new Error("This kitchen session has ended.");
+    storageKey += ":" + owner.id;
+  }
+  const storage = useLocalStorage(storageKey, {} as Storage, { deep: true });
   const queue = reactive(getQueue());
   const queueEmpty = computed(() => !queue.create.length && !queue.update.length && !queue.delete.length);
   if (queueEmpty.value) {

@@ -1,6 +1,6 @@
 app_id: io.github.nimiplatform.mealie
 display_name: Mealie
-version: 3.31.0
+version: 3.31.1-nimi.1
 profile: standalone
 npm_package_name: mealie-nimi
 cargo_package_name: mealie-nimi-shell
@@ -41,7 +41,7 @@ safety_profile:
     publisher_direct_external_network: false
     sensitive_data_categories: []
     telemetry: []
-    third_party_account: required
+    third_party_account: none
     user_content_sharing: public
   high_impact_decision_uses: []
   intended_audience: general
