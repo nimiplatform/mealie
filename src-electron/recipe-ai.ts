@@ -6,14 +6,23 @@ import { createNimiLocalAppRuntimeScenarioJobClient, type NimiLocalAppTextTurnIn
 import type { NimiJsonObject } from '@nimiplatform/sdk/contracts';
 
 type Services = NimiElectronAppBusinessServices;
+const AI_SLOTS = {
+  text: 'main',
+  transcribe: 'transcribe',
+} as const;
+
 export async function kitchenModelFlags(services: Pick<Services, 'aiConfig'>) {
-  const { effectiveSelections } = await services.aiConfig.get();
-  const text = effectiveSelections.find(s => s.capabilityContract === 'text.generate' && s.state === 'ready');
+  const [textSlot, transcribeSlot] = await Promise.all([
+    services.aiConfig.get({ slotId: AI_SLOTS.text }),
+    services.aiConfig.get({ slotId: AI_SLOTS.transcribe }),
+  ]);
+  const text = textSlot.effectiveSelections.find(s => s.capabilityContract === 'text.generate' && s.state === 'ready');
   const r = text?.resource;
   const image = r?.oneofKind === 'local' ? r.local.configuredFeatures.includes('input.image') && r.local.implementationSupportedFeatures.includes('input.image')
     : r?.oneofKind === 'cloud' ? r.cloud.target.supportedFeatures.includes('input.image')
     : r?.oneofKind === 'external' && r.external.target.supportedFeatures.includes('input.image');
-  return [text && 'text', image && 'image', effectiveSelections.some(s => s.capabilityContract === 'audio.transcribe' && s.state === 'ready') && 'audio'].filter(Boolean).join(' ');
+  const audio = transcribeSlot.effectiveSelections.find(s => s.capabilityContract === 'audio.transcribe' && s.state === 'ready');
+  return [text && 'text', image && 'image', audio && 'audio'].filter(Boolean).join(' ');
 }
 
 function media(value: unknown) {
@@ -46,7 +55,7 @@ export async function runRecipeAI(services: Pick<Services, 'ai'>, operation: str
       messages: [{ role: 'system', text: `${data.instructions}\n\nReturn the complete JSON object described by this recipe workflow schema. Do not omit source ingredients or instructions.\n${JSON.stringify(data.schema)}` },
         data.images.length ? { role: 'user', text: '', parts } : { role: 'user', text: data.source }],
       responseFormat: { type: 'json-schema', name: data.name, schema: data.schema as NimiJsonObject, strict: true },
-    }, { signal });
+    }, { signal, selection: { slotId: AI_SLOTS.text } });
     signal.throwIfAborted();
     if (output.type !== 'text-generate' || output.finishReason !== 'stop' || output.items.some(i => i.type === 'tool-call')) throw new Error('Recipe generation did not complete');
     const text = output.items.filter(i => i.type === 'text').map(i => i.text).join('');
@@ -54,9 +63,12 @@ export async function runRecipeAI(services: Pick<Services, 'ai'>, operation: str
     return text;
   }
   if (operation !== 'recipe.transcribe' || Object.keys(data).join() !== 'mp3') throw new Error('Invalid recipe operation');
+  const { artifactId } = await services.ai.artifacts.upload({ mimeType: 'audio/mpeg', bytes: media(data.mp3) });
+  signal.throwIfAborted();
   const { job } = await services.ai.scenarioJobs.submit({ type: 'speech-transcribe', mimeType: 'audio/mpeg',
-    audioSource: { type: 'bytes', bytes: media(data.mp3) }, prompt: '', language: '', responseFormat: '' });
-  const result = await observeNimiRuntimeScenarioJob({ ai: createNimiLocalAppRuntimeScenarioJobClient(services.ai),
+    inputs: [{ role: 'source', mediaKind: 'audio', ref: { artifactId } }], prompt: '', language: '', responseFormat: '' },
+    { selection: { slotId: AI_SLOTS.transcribe } });
+  const result = await observeNimiRuntimeScenarioJob({ ai: createNimiLocalAppRuntimeScenarioJobClient(services.ai, { slotId: AI_SLOTS.transcribe }),
     jobId: job.jobId, scenarioType: ScenarioType.SPEECH_TRANSCRIBE, signal, cancelSignal: signal, abortReason: 'Mealie import canceled' });
   signal.throwIfAborted();
   const { text } = extractNimiRuntimeSpeechTranscriptionOutput(result.output);
