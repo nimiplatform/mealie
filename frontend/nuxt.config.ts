@@ -32,6 +32,12 @@ export default defineNuxtConfig({
   },
   ssr: false,
 
+  vue: {
+    compilerOptions: {
+      isCustomElement: (tag: string) => tag.startsWith("nimi-"),
+    },
+  },
+
   components: [
     {
       path: "~/components",

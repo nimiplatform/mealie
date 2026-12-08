@@ -1,10 +1,11 @@
 import { createApp } from 'vue';
-import { createWebNimiAppSession, type NimiRemoteAppConfig } from '@nimiplatform/kit/auth/app/web';
 import App from './Kitchen.vue';
 import './kitchen.css';
-declare const __NIMI_APP_WEB_CONFIG__: NimiRemoteAppConfig;
-const session = createWebNimiAppSession(__NIMI_APP_WEB_CONFIG__);
-await session.start();
-const app = createApp(App, { session });
+
+const app = createApp(App);
 app.mount('#app');
-if (import.meta.hot) import.meta.hot.dispose(() => { session.dispose(); app.unmount(); });
+if (import.meta.hot) {
+  import.meta.hot.dispose(() => {
+    app.unmount();
+  });
+}

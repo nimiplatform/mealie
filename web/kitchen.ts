@@ -1,4 +1,4 @@
-import type { NimiAppScope } from '@nimiplatform/kit/core/app-session';
+import type { NimiAppScope } from '@nimiplatform/app-shell';
 const id = 'io.github.nimiplatform.mealie.kitchen.v2';
 export async function primaryKitchen(scope: NimiAppScope) {
   const targets = (await scope.client.integration.listCatalog()).filter(t => t.kind === 'app' && t.available && t.integrationId === id && t.permittedOperations.length > 0);
