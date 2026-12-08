@@ -18,6 +18,7 @@
     "build:renderer": "node scripts/kitchen-renderer.mjs build",
     "dev:web": "nimi-app dev --platform web",
     "dev:web-renderer": "vite --config vite.web.config.ts --mode web",
+    "build:web": "vite build --config vite.web.config.ts --mode web",
     "build:web:release": "vite build --config vite.web.config.ts --mode web-release",
     "build:electron": "tsc -p tsconfig.electron.json && node scripts/bundle-electron-preload.mjs",
     "build:electron:production": "node scripts/clean-electron-production.mjs && corepack pnpm run build:renderer && corepack pnpm run build:electron && node scripts/kitchen-uv.mjs run --frozen --group bundle --extra pgsql dev/build-kitchen.py && node scripts/package-electron-production.mjs",
