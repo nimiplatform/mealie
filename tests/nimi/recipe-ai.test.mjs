@@ -18,7 +18,49 @@ test('cancellation, invalid media and incomplete generations fail without a subs
   await assert.rejects(runRecipeAI({ ai:{artifacts:{}} },'recipe.structure',{...input,images:['?']},signal),/encoding/);
   await assert.rejects(runRecipeAI({ ai:{scenario:{execute:async()=>({output:{type:'text-generate',finishReason:'length',items:[{type:'text',text:'partial'}]}})}} },'recipe.structure',input,signal),/did not complete/);
 });
-test('image availability requires configured and supported local image input', async () => {
-  const flags = supported => kitchenModelFlags({ aiConfig:{ get:async()=>({effectiveSelections:[{capabilityContract:'text.generate',state:'ready',resource:{oneofKind:'local',local:{configuredFeatures:['input.image'],implementationSupportedFeatures:supported}}},{capabilityContract:'audio.transcribe',state:'unavailable'}]}) } });
-  assert.equal(await flags([]),'text'); assert.equal(await flags(['input.image']),'text image');
+test('image availability requires configured and supported local image input and queries declared slots directly', async () => {
+  const queriedSlots = [];
+  const flags = (supported, audioState = 'unavailable') => kitchenModelFlags({
+    aiConfig: {
+      get: async (input) => {
+        assert.ok(input && typeof input.slotId === 'string', 'kitchenModelFlags must pass explicit slotId');
+        queriedSlots.push(input.slotId);
+        if (input.slotId === 'main') {
+          return {
+            effectiveSelections: [{
+              capabilityContract: 'text.generate',
+              state: 'ready',
+              resource: {
+                oneofKind: 'local',
+                local: { configuredFeatures: ['input.image'], implementationSupportedFeatures: supported },
+              },
+            }],
+          };
+        }
+        if (input.slotId === 'transcribe') {
+          return {
+            effectiveSelections: [{ capabilityContract: 'audio.transcribe', state: audioState }],
+          };
+        }
+        assert.fail('Unexpected slotId: ' + input.slotId);
+      },
+    },
+  });
+  assert.equal(await flags([]), 'text');
+  assert.equal(await flags(['input.image']), 'text image');
+  assert.equal(await flags(['input.image'], 'ready'), 'text image audio');
+  assert.deepEqual(queriedSlots, ['main', 'transcribe', 'main', 'transcribe', 'main', 'transcribe']);
+});
+test('recipe structure passes the declared main AI slot selection', async () => {
+  let receivedSelection;
+  const ai = {
+    scenario: {
+      async execute(_request, options) {
+        receivedSelection = options?.selection;
+        return { output: { type: 'text-generate', finishReason: 'stop', items: [{ type: 'text', text: '{"name":"Soup"}' }] } };
+      },
+    },
+  };
+  await runRecipeAI({ ai }, 'recipe.structure', input, signal);
+  assert.deepEqual(receivedSelection, { slotId: 'main' });
 });
