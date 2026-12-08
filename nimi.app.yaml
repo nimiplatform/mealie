@@ -1,17 +1,35 @@
+schema_version: 2
 manifest_role: submitted-input
 profile: standalone
 app_id: io.github.nimiplatform.mealie
 public_slug: mealie
-display_name: Mealie
-version: 3.31.1-nimi.1
+carriers:
+  - native
+  - web
+surface_tone: auto
+access_mode: auth-required
+locales:
+  en:
+    display_name: Mealie
+    summary: Keep recipes in your PC kitchen, plan what to cook and take the ingredients to your shopping list.
+  zh:
+    display_name: Mealie 家庭食谱本
+    summary: 把食谱存进主 PC 的厨房，安排每天做什么，再把需要的食材加入购物清单。
 app_access:
   - runtime.consume
   - integration.provide
   - integration.consume
-capability_contract_refs:
-  - text.generate
-  - audio.transcribe
-required_standardized_feature_refs: []
+ai_slots:
+  - slot_id: main
+    capability_contract: text.generate
+    label: Recipe Parsing
+    description: Primary text and image model for structuring imported recipes from notes, photos, and pages.
+    required: true
+  - slot_id: transcribe
+    capability_contract: audio.transcribe
+    label: Audio Transcription
+    description: Optional speech-to-text model for transcribing video or audio recipes without captions.
+    required: false
 local_development:
   electron:
     renderer_origin: http://127.0.0.1:1506
@@ -30,6 +48,19 @@ storage_policy:
     - path_pattern: '%APPDATA%/Mealie for Nimi/kitchens/'
       purpose: Mealie kitchen database, recipes, images and backups (Windows)
       expected_size_band: 10 MB to several GB, depending on photos and backups
+build:
+  output_dir: dist-web
+  build_command: pnpm run build:web:release
+  test_command: pnpm run test:app
+  targets:
+    windows-x86_64:
+      payload_path: dist-electron-package/mealie-nimi-shell-win32-x64
+      runtime_entry: payload/mealie-nimi-shell.exe
+      build_command: pnpm run build:electron:production
+    macos-aarch64:
+      payload_path: dist-electron-package/mealie-nimi-shell-darwin-arm64
+      runtime_entry: payload/mealie-nimi-shell.app/Contents/MacOS/mealie-nimi-shell
+      build_command: pnpm run build:electron:production
 safety_profile:
   intended_audience: general
   content_descriptors: [unmoderated-shared-content, drugs-alcohol]
@@ -54,7 +85,6 @@ safety_profile:
     sensitive_data_categories: []
   high_impact_decision_uses: []
 metadata:
-  summary: Save family recipes, plan meals and build shopping lists in your own Mealie kitchen.
   icon: frontend/public/icons/android-chrome-512x512.png
   author: Hayden and Mealie contributors; Nimi adaptation contributors
   homepage_url: https://github.com/nimiplatform/mealie
@@ -68,16 +98,13 @@ metadata:
     brand: { accent_color: '#E58325', surface_tone: light }
     locales:
       en:
-        display_name: Mealie
         tagline: Family recipes, from the notebook to the dinner table.
-        summary: Keep recipes in your PC kitchen, plan what to cook and take the ingredients to your shopping list.
         highlights:
           - { id: recipe-box, title: Cook from your own notes, description: Save ingredients and instructions together. Import pasted notes with your configured text model or enter a recipe yourself., showcase_id: recipe-box }
           - { id: groceries, title: Plan dinner and shop, description: Choose a recipe for a day and add its ingredients to a household list., showcase_id: groceries }
       zh:
-        display_name: Mealie 家庭食谱本
         tagline: 从家庭手记到餐桌，食谱、菜单和购物清单放在一起。
-        summary: 把食谱存进主 PC 的厨房，安排每天做什么，再把需要的食材加入购物清单。
+        introduction_file: NIMI_APP.zh.md
         highlights:
           - { id: recipe-box, title: 把拿手菜记下来, description: 一页查看食材和做法。可手工录入，也可用自己选好的文本模型整理食谱笔记。, showcase_id: recipe-box }
           - { id: groceries, title: 安排晚餐再去采购, description: 把食谱排到指定日期，再将所需食材加入家庭购物清单。, showcase_id: groceries }
