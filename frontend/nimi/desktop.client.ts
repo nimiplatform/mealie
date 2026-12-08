@@ -3,44 +3,21 @@ import {
   ensureNimiShellMounted,
   openDesktopIntent,
   type NimiAppSessionSnapshot,
-  type NimiShellBootstrap,
 } from "@nimiplatform/app-shell/runtime";
-
-const DESKTOP_BOOTSTRAP: NimiShellBootstrap = {
-  appId: "io.github.nimiplatform.mealie",
-  slug: "mealie",
-  displayName: "Mealie",
-  description: "Keep recipes in your PC kitchen, plan what to cook and take the ingredients to your shopping list.",
-  surfaceTone: "auto",
-  accessMode: "auth-required",
-  carrier: "native",
-  aiSlots: [
-    {
-      slotId: "main",
-      capabilityContract: "text.generate",
-      label: "Recipe Parsing",
-      description: "Primary text and image model for structuring imported recipes from notes, photos, and pages.",
-      required: true,
-    },
-    {
-      slotId: "transcribe",
-      capabilityContract: "audio.transcribe",
-      label: "Audio Transcription",
-      description: "Optional speech-to-text model for transcribing video or audio recipes without captions.",
-      required: false,
-    },
-  ],
-};
 
 export default defineNuxtPlugin({
   name: "mealie-nimi",
   enforce: "pre",
   setup() {
-    if (typeof document !== "undefined" && !document.getElementById("nimi-shell-bootstrap")) {
+    if (
+      typeof document !== "undefined"
+      && !document.getElementById("nimi-shell-bootstrap")
+      && typeof __NIMI_APP_SHELL_BOOTSTRAP__ !== "undefined"
+    ) {
       const script = document.createElement("script");
       script.type = "application/json";
       script.id = "nimi-shell-bootstrap";
-      script.textContent = JSON.stringify(DESKTOP_BOOTSTRAP);
+      script.textContent = JSON.stringify(__NIMI_APP_SHELL_BOOTSTRAP__);
       document.head.appendChild(script);
     }
 

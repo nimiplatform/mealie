@@ -1,8 +1,17 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import {
+  parseAppManifestV2,
+  projectShellBootstrapFromManifest,
+} from "@nimiplatform/app-tools/vite";
 import { defineNuxtConfig } from "nuxt/config";
 
 const AUTH_TOKEN = "mealie.access_token";
 const nimiDesktop = process.env.MEALIE_RENDERER === "desktop";
+const nimiDesktopShellBootstrap = projectShellBootstrapFromManifest(
+  parseAppManifestV2(readFileSync(fileURLToPath(new URL("../nimi.app.yaml", import.meta.url)), "utf8")),
+  { carrier: "native" },
+);
 
 export default defineNuxtConfig({
   // Global page headers: https://go.nuxtjs.dev/config-head
@@ -155,6 +164,9 @@ export default defineNuxtConfig({
   },
 
   vite: {
+    define: {
+      __NIMI_APP_SHELL_BOOTSTRAP__: JSON.stringify(nimiDesktopShellBootstrap),
+    },
     server: {
       fs: {
         // app/lang/locales/*.ts import the seeded unit names from mealie/, which is outside
