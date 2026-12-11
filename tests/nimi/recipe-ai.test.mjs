@@ -6,7 +6,7 @@ const signal = new AbortController().signal;
 const input = { images: [], instructions: 'Transcribe ingredients.', source: '一杯水', name: 'Recipe', schema: { type: 'object', properties: { name: { type: 'string' } }, required: ['name'] } };
 test('recipe text and photo use the same configured scenario and preserve Unicode', async () => {
   const calls = [];
-  const ai = { artifacts: { async upload({ bytes, mimeType }) { assert.deepEqual([...bytes], [255,216,255]); assert.equal(mimeType,'image/jpeg'); return { artifactId: 'source-photo' }; } },
+  const ai = { artifacts: { async uploadStream({ body, mimeType, signal: uploadSignal }) { assert.equal(uploadSignal, signal); assert.deepEqual([...body], [255,216,255]); assert.equal(mimeType,'image/jpeg'); return { artifactId: 'source-photo' }; } },
     scenario: { async execute(request, options) { calls.push(request); assert.equal(options.signal,signal); return { output:{ type:'text-generate', finishReason:'stop', items:[{type:'text',text:'{"name":"汤"}'}] } }; } } };
   const out = await runRecipeAI({ ai },'recipe.structure',{ ...input, images:['/9j/'] },signal);
   assert.equal(JSON.parse(out).name,'汤'); assert.equal(calls.length,1);

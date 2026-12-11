@@ -45,7 +45,7 @@ export async function runRecipeAI(services: Pick<Services, 'ai'>, operation: str
     if (data.source) parts.push({ type: 'text', text: data.source });
     for (const image of data.images) {
       signal.throwIfAborted();
-      const { artifactId } = await services.ai.artifacts.upload({ mimeType: 'image/jpeg', bytes: media(image) });
+      const { artifactId } = await services.ai.artifacts.uploadStream({ mimeType: 'image/jpeg', body: media(image), signal });
       parts.push({ type: 'artifact-ref', artifactId, mediaType: 'image/jpeg' });
     }
     signal.throwIfAborted();
@@ -63,7 +63,7 @@ export async function runRecipeAI(services: Pick<Services, 'ai'>, operation: str
     return text;
   }
   if (operation !== 'recipe.transcribe' || Object.keys(data).join() !== 'mp3') throw new Error('Invalid recipe operation');
-  const { artifactId } = await services.ai.artifacts.upload({ mimeType: 'audio/mpeg', bytes: media(data.mp3) });
+  const { artifactId } = await services.ai.artifacts.uploadStream({ mimeType: 'audio/mpeg', body: media(data.mp3), signal });
   signal.throwIfAborted();
   const { job } = await services.ai.scenarioJobs.submit({ type: 'speech-transcribe', mimeType: 'audio/mpeg',
     inputs: [{ role: 'source', mediaKind: 'audio', ref: { artifactId } }], prompt: '', language: '', responseFormat: '' },

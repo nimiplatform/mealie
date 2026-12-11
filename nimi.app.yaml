@@ -104,7 +104,6 @@ metadata:
           - { id: groceries, title: Plan dinner and shop, description: Choose a recipe for a day and add its ingredients to a household list., showcase_id: groceries }
       zh:
         tagline: 从家庭手记到餐桌，食谱、菜单和购物清单放在一起。
-        introduction_file: NIMI_APP.zh.md
         highlights:
           - { id: recipe-box, title: 把拿手菜记下来, description: 一页查看食材和做法。可手工录入，也可用自己选好的文本模型整理食谱笔记。, showcase_id: recipe-box }
           - { id: groceries, title: 安排晚餐再去采购, description: 把食谱排到指定日期，再将所需食材加入家庭购物清单。, showcase_id: groceries }

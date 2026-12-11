@@ -46,7 +46,7 @@ Mealie is a self hosted recipe manager, meal planner and shopping list with a Re
 
 ## Nimi fork
 
-This fork starts from [mealie-recipes/mealie](https://github.com/mealie-recipes/mealie/tree/ae477a554e164ed13bed78dedc1c497d28283d09) at `ae477a554e164ed13bed78dedc1c497d28283d09` (3.31.0). The native target is the existing Nuxt kitchen with its FastAPI/SQLAlchemy backend, not a replacement recipe demo. Mealie still owns its household permissions, ingredient parsing, imports, meal plans, shopping and backups. Nimi owns model selection and protected execution. The static Web companion requires the PC kitchen; it must not use an operator account or an inference endpoint of its own. User guides: [English](NIMI_APP.en.md) · [中文](NIMI_APP.zh.md). This fork is not a published Nimi Catalog release.
+This fork starts from [mealie-recipes/mealie](https://github.com/mealie-recipes/mealie/tree/ae477a554e164ed13bed78dedc1c497d28283d09) at `ae477a554e164ed13bed78dedc1c497d28283d09` (3.31.0). The native target is the existing Nuxt kitchen with its FastAPI/SQLAlchemy backend, not a replacement recipe demo. Mealie still owns its household permissions, ingredient parsing, imports, meal plans, shopping and backups. Nimi owns model selection and protected execution. The static Web companion requires the PC kitchen; it must not use an operator account or an inference endpoint of its own. User guides: [English](NIMI_APP.en.md) · [中文](NIMI_APP.zh-CN.md). This fork is not a published Nimi Catalog release.
 
 ### Develop and package the fork
 
