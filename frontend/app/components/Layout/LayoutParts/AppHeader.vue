@@ -43,8 +43,6 @@
 
     <v-spacer />
 
-    <AppKitchenModels />
-
     <!-- Navigation Menu -->
     <template v-if="menu">
       <v-responsive

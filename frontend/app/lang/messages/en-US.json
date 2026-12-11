@@ -3,13 +3,13 @@
     "models": "Kitchen models",
     "connected": "Connected",
     "disconnected": "Not connected",
-    "text-required": "To import with AI, choose a text model for Mealie in Nimi Home.",
-    "image-required": "To read recipe photos, select a text model with image input for Mealie in Nimi Home.",
+    "text-required": "Choose a text model with the Nimi button at the edge of the window.",
+    "image-required": "To import a photo, choose a model that can read images using the Nimi side button.",
     "import-sources": "Import from notes, documents or a link",
     "import-documents-description": "Paste recipe notes, upload a document or add a link. Mealie combines these sources into one recipe.",
-    "import-url-without-audio": "Mealie saves this link as the recipe source. To transcribe a video, choose a transcription model for Mealie in Nimi Home.",
+    "import-url-without-audio": "Mealie saves the link as the recipe source. For video without captions, choose a transcription model with the Nimi side button.",
     "upload-documents": "Upload recipe documents",
-    "configuration-description": "Choose the text and transcription models for this kitchen in Nimi Home. To read a recipe photo, choose a text model with image input. Your household prompt settings stay in Mealie."
+    "configuration-description": "Use the Nimi side button to choose models for recipe imports and audio transcription. Household prompts stay in Mealie."
   },
   "about": {
     "about": "About",

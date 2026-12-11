@@ -37,22 +37,6 @@ function changeLanguage() {
   localStorage.setItem('mealie-language', zh.value ? 'zh' : 'en');
 }
 
-const retryAvailable = computed(() =>
-  ['disconnected', 'unavailable'].includes(state.value?.runtime.status ?? 'disconnected'),
-);
-const runtimeLabel = computed(() => {
-  switch (state.value?.runtime.status) {
-    case 'connected':
-      return t('PC connected', '已连接 PC');
-    case 'recovering':
-      return t('Reconnecting…', '正在重新连接…');
-    case 'connecting':
-      return t('Connecting…', '正在连接…');
-    default:
-      return t('PC disconnected', 'PC 已断开');
-  }
-});
-
 function syncModelReady(shell: NimiShellElement | null) {
   const slot = shell?.getSlotState('main');
   modelReady.value = Boolean(
@@ -62,10 +46,6 @@ function syncModelReady(shell: NimiShellElement | null) {
 
 function openModelChooser(slotId = 'main') {
   shellRef.value?.openModelDrawer(slotId);
-}
-
-function reconnectPc() {
-  void shellRef.value?.session?.connectRuntime();
 }
 
 const target = shallowRef<Awaited<ReturnType<typeof primaryKitchen>> | null>(null);
@@ -274,9 +254,6 @@ onUnmounted(() => {
       >
       <div class="tools">
         <button class="quiet" type="button" @click="changeLanguage">{{ zh ? 'English' : '中文' }}</button>
-        <nimi-model-pill slot-id="main"></nimi-model-pill>
-        <nimi-model-pill slot-id="transcribe"></nimi-model-pill>
-        <nimi-status-pill variant="compact" align="end"></nimi-status-pill>
       </div>
     </div>
   </header>
@@ -300,18 +277,10 @@ onUnmounted(() => {
     </section>
     <template v-else>
       <section v-if="!scope" class="connection" role="status">
-        <b>{{ runtimeLabel }}</b>
-        <p>
-          {{
-            t(
-              'Keep Mealie open on your PC. You can edit your notes while reconnecting. Check your kitchen before repeating an interrupted import.',
-              '请保持 PC 上的 Mealie 打开。重新连接时仍可编辑笔记；若导入中断，请先查看厨房里的食谱。',
-            )
-          }}
-        </p>
-        <button v-if="retryAvailable" type="button" @click="reconnectPc">
-          {{ t('Reconnect PC', '重新连接 PC') }}
-        </button>
+        {{ t(
+          'You can keep editing these notes. Check your saved recipes before repeating an interrupted import.',
+          '可以继续编辑笔记。如果导入中断，请先检查食谱是否已保存，再决定是否重试。',
+        ) }}
       </section>
       <div>
         <div class="page-title">
@@ -403,7 +372,7 @@ onUnmounted(() => {
                 {{ t('Import with AI', '用 AI 导入') }}
               </button>
               <button v-if="!modelReady" class="quiet" type="button" @click="openModelChooser('main')">
-                {{ t('Choose a ready text model', '选择就绪的文本模型') }}
+                {{ t('Choose a model for import', '选择导入用的模型') }}
               </button>
             </section>
             <section v-if="can('meals')" class="card">
