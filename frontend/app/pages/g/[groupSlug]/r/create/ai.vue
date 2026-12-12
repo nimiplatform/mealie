@@ -4,12 +4,19 @@
       <v-card-title class="headline">
         {{ $t('recipe.import-with-ai') }}
       </v-card-title>
-      <v-card-text v-if="!aiEnabled">
-        <v-alert type="info" variant="tonal">
-          {{ $t('nimi.text-required') }}
+      <v-card-text v-if="nimiDesktop && modelReadFailed">
+        <v-alert type="warning" variant="tonal">
+          {{ $t('nimi.model-read-failed') }}
+          <v-btn variant="text" @click="actions.refreshModelAvailability()">{{ $t('nimi.check-models') }}</v-btn>
         </v-alert>
       </v-card-text>
-      <v-card-text v-else>
+      <v-card-text v-else-if="!aiEnabled">
+        <v-alert type="info" variant="tonal">
+          {{ $t('nimi.text-required') }}
+          <v-btn v-if="nimiDesktop" variant="text" @click="chooseModel('main')">{{ $t('nimi.choose-import') }}</v-btn>
+        </v-alert>
+      </v-card-text>
+      <v-card-text v-show="aiEnabled || nimiDesktop">
         <p>{{ $t(imagesEnabled ? 'recipe.import-with-ai-description' : 'nimi.import-documents-description') }}</p>
         <p v-if="videosEnabled">
           {{ $t('recipe.import-with-ai-video-description') }}
@@ -33,11 +40,15 @@
           clearable
           rounded
           :rules="[validators.urlOptional]"
-          :hint="$t(videosEnabled ? 'recipe.import-with-ai-url-hint' : 'nimi.import-url-without-audio')"
+          :hint="aiEnabled ? $t(videosEnabled ? 'recipe.import-with-ai-url-hint' : 'nimi.import-url-without-audio') : undefined"
           persistent-hint
           class="mt-8 mb-4"
           :disabled="state.loading"
         />
+
+        <v-btn v-if="nimiDesktop && aiEnabled && !videosEnabled && recipeUrl" variant="text" @click="chooseModel('transcribe')">
+          {{ $t('nimi.choose-transcription') }}
+        </v-btn>
 
         <v-switch
           v-model="state.isEditJSON"
@@ -77,12 +88,13 @@
           />
         </div>
         <v-alert
-          v-if="!imagesEnabled"
+          v-if="aiEnabled && !imagesEnabled"
           type="info"
           variant="tonal"
           class="mt-6"
         >
           {{ $t('nimi.image-required') }}
+          <v-btn v-if="nimiDesktop" variant="text" @click="chooseModel('main')">{{ $t('nimi.choose-import') }}</v-btn>
         </v-alert>
 
         <v-checkbox
@@ -128,7 +140,7 @@
         <div style="width: 100%" class="text-center">
           <div style="width: 250px; margin: 0 auto">
             <BaseButton
-              :disabled="!hasSource"
+              :disabled="!canImport"
               rounded
               block
               type="submit"
@@ -170,6 +182,7 @@
 </template>
 
 <script setup lang="ts">
+import { getNimiShell } from "@nimiplatform/app-shell";
 import { useUserApi } from "~/composables/api";
 import { useGroupSelf } from "~/composables/use-groups";
 import { useTagStore } from "~/composables/store/use-tag-store";
@@ -193,7 +206,11 @@ const api = useUserApi();
 const auth = useMealieAuth();
 const route = useRoute();
 const tags = useTagStore();
-const { group } = useGroupSelf();
+const { actions, group, modelReadFailed } = useGroupSelf();
+const { nimiDesktop } = useRuntimeConfig().public;
+function chooseModel(slotId: "main" | "transcribe") {
+  getNimiShell()?.openCenter({ section: "models", slotId });
+}
 
 const groupSlug = computed(() => route.params.groupSlug as string || auth.user.value?.groupSlug || "");
 const urlImporterTarget = computed(() => `/g/${groupSlug.value}/r/create/url`);
@@ -233,6 +250,8 @@ const contentAsString = computed(() => {
 
 const hasSource = computed(() => !!(recipeUrl.value || contentAsString.value || uploadedImages.value.length || documentFiles.value.length));
 
+const canImport = computed(() => aiEnabled.value && hasSource.value && (imagesEnabled.value || !uploadedImages.value.length));
+
 function handleIsEditJson() {
   if (state.isEditJSON) {
     if (newRecipeData.value) {
@@ -257,12 +276,12 @@ function handleIsEditJson() {
 handleIsEditJson();
 
 async function createRecipe() {
-  if (!hasSource.value) {
+  if (!canImport.value || state.loading) {
     return;
   }
 
   const isValid = await domUrlForm.value?.validate();
-  if (!isValid?.valid) {
+  if (!isValid?.valid || !canImport.value || state.loading) {
     return;
   }
 

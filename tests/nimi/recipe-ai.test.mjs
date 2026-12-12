@@ -51,6 +51,17 @@ test('image availability requires configured and supported local image input and
   assert.equal(await flags(['input.image'], 'ready'), 'text image audio');
   assert.deepEqual(queriedSlots, ['main', 'transcribe', 'main', 'transcribe', 'main', 'transcribe']);
 });
+test('an empty transcription slot permits text import but a failed read is not an empty slot', async () => {
+  const flags = (getTranscription) => kitchenModelFlags({ aiConfig: {
+    async get({ slotId }) {
+      if (slotId === 'transcribe') return getTranscription();
+      assert.equal(slotId, 'main');
+      return { effectiveSelections: [{ capabilityContract: 'text.generate', state: 'ready' }] };
+    },
+  } });
+  assert.equal(await flags(() => ({ effectiveSelections: [] })), 'text');
+  await assert.rejects(flags(() => { throw new Error('connection lost'); }), /connection lost/);
+});
 test('recipe structure passes the declared main AI slot selection', async () => {
   let receivedSelection;
   const ai = {

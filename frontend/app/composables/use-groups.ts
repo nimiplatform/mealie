@@ -2,9 +2,13 @@ import { useUserApi } from "~/composables/api";
 import type { GroupBase, GroupOut, GroupSummary } from "~/lib/api/types/user";
 
 const groupSelfRef = ref<GroupSummary | null>(null);
+const modelReadFailed = ref(false);
+let groupRequest = 0;
 const loading = ref(false);
 
 export function resetGroupSelf() {
+  groupRequest++;
+  modelReadFailed.value = false;
   groupSelfRef.value = null;
   loading.value = false;
 }
@@ -12,15 +16,39 @@ export function resetGroupSelf() {
 export const useGroupSelf = function () {
   const api = useUserApi();
   const auth = useMealieAuth();
-  async function refreshGroupSelf() {
-    if (!auth.user.value) {
-      groupSelfRef.value = null;
+  async function refreshGroupSelf(capabilitiesOnly = false) {
+    const owner = auth.user.value;
+    if (!owner) {
+      resetGroupSelf();
       return;
     }
+    const request = ++groupRequest;
     loading.value = true;
-    const { data } = await api.groups.getCurrentUserGroup();
-    groupSelfRef.value = data;
-    loading.value = false;
+    try {
+      const { data, error } = await api.groups.getCurrentUserGroup();
+      if (request !== groupRequest || auth.user.value !== owner) return;
+      modelReadFailed.value = !!error;
+
+      const current = groupSelfRef.value;
+      if (!capabilitiesOnly || !current || (data && data.id !== current.id)) {
+        groupSelfRef.value = data;
+        return;
+      }
+      const settings = current.aiProviderSettings;
+      if (!settings) {
+        current.aiProviderSettings = data?.aiProviderSettings ?? null;
+        return;
+      }
+      // Keep unsaved group preferences, including the import-enrichment checkbox.
+      const flags = data?.aiProviderSettings;
+      settings.aiEnabled = !!flags?.aiEnabled;
+      settings.imageProviderEnabled = !!flags?.imageProviderEnabled;
+      settings.audioProviderEnabled = !!flags?.audioProviderEnabled;
+      settings.enrichNonAiImportsEnabled = settings.aiEnabled && settings.enrichNonAiImports;
+    }
+    finally {
+      if (request === groupRequest) loading.value = false;
+    }
   }
 
   const actions = {
@@ -64,6 +92,9 @@ export const useGroupSelf = function () {
 
       return data || undefined;
     },
+    refreshModelAvailability() {
+      return refreshGroupSelf(true);
+    },
     async refresh() {
       await refreshGroupSelf();
     },
@@ -71,7 +102,7 @@ export const useGroupSelf = function () {
 
   const group = actions.get();
 
-  return { actions, group };
+  return { actions, group, modelReadFailed };
 };
 
 export const useGroups = function () {

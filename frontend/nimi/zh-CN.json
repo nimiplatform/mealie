@@ -3,12 +3,16 @@
     "models": "厨房模型",
     "connected": "已连接",
     "disconnected": "未连接",
-    "text-required": "点击窗口侧边的 Nimi 按钮，选择导入食谱用的文本模型。",
-    "image-required": "导入照片前，请通过侧边的 Nimi 按钮选择能读图的模型。",
+    "text-required": "请在 Nimi Center 选择文本模型后再导入食谱。草稿会保留在这里。",
+    "choose-import": "选择导入模型",
+    "model-read-failed": "未能读取厨房模型。请检查与 Nimi Home 的连接后重试。",
+    "check-models": "重新检查模型",
+    "choose-transcription": "选择转写模型",
+    "image-required": "导入照片需要能读图的模型。",
     "import-sources": "从笔记、文档或链接导入",
     "import-documents-description": "粘贴食谱笔记、上传文档或添加链接。Mealie 会把这些内容整理成一份食谱。",
-    "import-url-without-audio": "此链接会保存为食谱来源。导入无字幕的视频时，请通过侧边的 Nimi 按钮选择转写模型。",
+    "import-url-without-audio": "此链接会保存为食谱来源。导入没有字幕的视频还需要转写模型。",
     "upload-documents": "上传食谱文档",
-    "configuration-description": "通过侧边的 Nimi 按钮选择食谱导入和音频转写模型。家庭提示词仍在 Mealie 中管理。"
+    "configuration-description": "在 Nimi Center 选择食谱导入和音频转写模型。家庭提示词仍在 Mealie 中管理。"
   }
 }

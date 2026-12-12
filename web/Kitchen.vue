@@ -44,11 +44,12 @@ function syncModelReady(shell: NimiShellElement | null) {
   );
 }
 
-function openModelChooser(slotId = 'main') {
-  shellRef.value?.openModelDrawer(slotId);
+function openModelChooser() {
+  shellRef.value?.openCenter({ section: 'models', slotId: 'main' });
 }
 
 const target = shallowRef<Awaited<ReturnType<typeof primaryKitchen>> | null>(null);
+let draftKitchen: string | undefined;
 const draft = ref(''),
   error = ref(''),
   notice = ref(''),
@@ -145,7 +146,10 @@ async function run(action: (s: NimiAppScope) => Promise<void>) {
     await action(s);
   } catch (e) {
     if (s.signal.aborted) return;
-    if (e instanceof Error && e.message === 'INTEGRATION_PERMISSION_REQUIRED') await restoreKitchen(s);
+    if (e instanceof Error && e.message === 'INTEGRATION_PERMISSION_REQUIRED') {
+      if (action === importSource) draft.value = '';
+      await restoreKitchen(s);
+    }
     if (!s.signal.aborted) error.value = kitchenIssue(e);
   } finally {
     if (s === scope.value) busy.value = false;
@@ -163,6 +167,10 @@ async function restoreKitchen(s: NimiAppScope) {
   try {
     const available = await primaryKitchen(s);
     if (s.signal.aborted) return;
+    if (draftKitchen !== available.targetRef || !available.permittedOperations.includes('kitchen.import')) {
+      draft.value = '';
+    }
+    draftKitchen = available.targetRef;
     forgetKitchen();
     target.value = available;
     if (can('recipes')) await load(s, 1);
@@ -170,6 +178,9 @@ async function restoreKitchen(s: NimiAppScope) {
   } catch (e) {
     if (s.signal.aborted) return;
     forgetKitchen();
+    if (e instanceof Error && ['KITCHEN_PROVIDER_UNAVAILABLE', 'KITCHEN_MULTIPLE_PROVIDERS', 'INTEGRATION_PERMISSION_REQUIRED'].includes(e.message)) {
+      draft.value = '';
+    }
     error.value = kitchenIssue(e);
   }
 }
@@ -179,6 +190,7 @@ async function read(s: NimiAppScope, slug: string) {
 }
 
 async function importSource(s: NimiAppScope) {
+  if (!can('import') || !modelReady.value || !draft.value.trim()) return;
   const { slug } = await kitchenCall(s, target.value!.targetRef, 'import', { source: draft.value });
   notice.value = t('Recipe saved to your PC kitchen.', '食谱已保存到 PC 厨房。');
   draft.value = '';
@@ -371,7 +383,7 @@ onUnmounted(() => {
               >
                 {{ t('Import with AI', '用 AI 导入') }}
               </button>
-              <button v-if="!modelReady" class="quiet" type="button" @click="openModelChooser('main')">
+              <button v-if="!modelReady" class="quiet" type="button" @click="openModelChooser">
                 {{ t('Choose a model for import', '选择导入用的模型') }}
               </button>
             </section>

@@ -133,7 +133,8 @@ const cookbooks = computed(() => {
   return [];
 });
 
-const showAIImport = computed(() => group.value?.aiProviderSettings?.aiEnabled);
+const { nimiDesktop } = useRuntimeConfig().public;
+const showAIImport = computed(() => nimiDesktop || group.value?.aiProviderSettings?.aiEnabled);
 
 const sidebar = ref<boolean>(false);
 onMounted(() => {

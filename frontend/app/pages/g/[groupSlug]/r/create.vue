@@ -55,6 +55,7 @@ const i18n = useI18n();
 const auth = useMealieAuth();
 const { $globals } = useNuxtApp();
 const { group } = useGroupSelf();
+const { nimiDesktop } = useRuntimeConfig().public;
 
 useSeoMeta({
   title: i18n.t("general.create"),
@@ -80,7 +81,7 @@ const subpages = computed<MenuItem[]>(() => [
     icon: $globals.icons.autoFix,
     text: i18n.t("recipe.import-with-ai"),
     value: "ai",
-    hide: !group.value?.aiProviderSettings?.aiEnabled,
+    hide: !nimiDesktop && !group.value?.aiProviderSettings?.aiEnabled,
   },
   {
     icon: $globals.icons.edit,
