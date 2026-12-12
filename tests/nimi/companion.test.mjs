@@ -36,9 +36,9 @@ async function kitchenFixture(t) {
   const serving = pc.serve();
   await polled.promise;
   t.after(async () => { pc.stop(); next.resolve({ calls: [], canceledCallIds: [] }); await serving; });
-  async function send(consumerRef, operation, input = {}) {
+  async function send(consumerRef, operation, input = {}, targetRef = 'primary') {
     const callId = String(++nextId), reply = Promise.withResolvers(); replies.set(callId, reply);
-    next.resolve({ calls: [{ consumerRef, operation: 'kitchen.' + operation, callId, inputJson: JSON.stringify(input) }], canceledCallIds: [] });
+    next.resolve({ calls: [{ consumerRef, targetRef, operation: 'kitchen.' + operation, callId, inputJson: JSON.stringify(input) }], canceledCallIds: [] });
     const { errorCode, resultJson } = await reply.promise;
     return errorCode || JSON.parse(resultJson);
   }
@@ -51,6 +51,7 @@ test('an admitted operation uses the scoped kitchen directly', async t => {
   assert.deepEqual(await send('web', 'list', { listId }), { items: [{ text: '2 limes', checked: false }] });
   assert.equal(await send('web', 'link'), 'KITCHEN_OPERATION_UNAVAILABLE');
   assert.equal(await send('', 'list', { listId }), 'KITCHEN_OPERATION_UNAVAILABLE');
+  assert.equal(await send('web', 'list', { listId }, 'previous-kitchen'), 'KITCHEN_OPERATION_UNAVAILABLE');
   assert.equal(reads.length, 1);
 });
 

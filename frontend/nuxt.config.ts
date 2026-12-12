@@ -5,6 +5,7 @@ import {
   projectShellBootstrapFromManifest,
 } from "@nimiplatform/app-tools/vite";
 import { defineNuxtConfig } from "nuxt/config";
+import type { ModuleOptions as PwaOptions } from "@vite-pwa/nuxt";
 
 const AUTH_TOKEN = "mealie.access_token";
 const nimiDesktop = process.env.MEALIE_RENDERER === "desktop";
@@ -12,6 +13,29 @@ const nimiDesktopShellBootstrap = projectShellBootstrapFromManifest(
   parseAppManifestV2(readFileSync(fileURLToPath(new URL("../nimi.app.yaml", import.meta.url)), "utf8")),
   { carrier: "native" },
 );
+
+const webPwa = {
+  registerType: "autoUpdate",
+  devOptions: {
+    enabled: false,
+    suppressWarnings: true,
+  },
+  workbox: {
+    navigateFallback: "/",
+    navigateFallbackAllowlist: [/^(?!\/api|\/docs)/],
+    globPatterns: ["**/*.{js,css,html,png,svg,ico}"],
+    globIgnores: ["404.html", "200.html", "index.html"],
+    cleanupOutdatedCaches: true,
+    skipWaiting: true,
+    clientsClaim: true,
+  },
+  client: {
+    installPrompt: true,
+    periodicSyncForUpdates: 120,
+  },
+  includeAssets: ["favicon.ico", "apple-touch-icon.png", "safari-pinned-tab.svg"],
+  manifest: false, // This is served via the backend, see mealie/routes/spa/manifest.py
+} satisfies PwaOptions;
 
 export default defineNuxtConfig({
   // Global page headers: https://go.nuxtjs.dev/config-head
@@ -263,29 +287,7 @@ export default defineNuxtConfig({
     vueI18n: "./../app/i18n.config.ts", // note: we need to up one ../ because the default root of lang dir is the /frontend/i18n, which can not be configured
   },
 
-  // PWA module configuration: https://vite-pwa-org.netlify.app/frameworks/nuxt.html
-  pwa: {
-    registerType: "autoUpdate",
-    devOptions: {
-      enabled: false,
-      suppressWarnings: true,
-    },
-    workbox: {
-      navigateFallback: "/",
-      navigateFallbackAllowlist: [/^(?!\/api|\/docs)/],
-      globPatterns: ["**/*.{js,css,html,png,svg,ico}"],
-      globIgnores: ["404.html", "200.html", "index.html"],
-      cleanupOutdatedCaches: true,
-      skipWaiting: true,
-      clientsClaim: true,
-    },
-    client: {
-      installPrompt: true,
-      periodicSyncForUpdates: 120,
-    },
-    includeAssets: ["favicon.ico", "apple-touch-icon.png", "safari-pinned-tab.svg"],
-    manifest: false, // This is served via the backend, see mealie/routes/spa/manifest.py
-  },
+  ...(nimiDesktop ? {} : { pwa: webPwa }),
 
   // Vuetify module configuration: https://go.nuxtjs.dev/config-vuetify
   vuetify: {

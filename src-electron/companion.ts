@@ -42,7 +42,9 @@ export class KitchenCompanion {
     for (const controller of this.active.values()) controller.abort();
   }
   private async dispatch(call: NimiIntegrationProviderCall, signal: AbortSignal) {
-    if (!call.consumerRef || !Object.hasOwn(rules, call.operation)) throw new Error('KITCHEN_OPERATION_UNAVAILABLE');
+    if (call.targetRef !== this.target || !call.consumerRef || !Object.hasOwn(rules, call.operation)) {
+      throw new Error('KITCHEN_OPERATION_UNAVAILABLE');
+    }
     const op = call.operation as Op, data = JSON.parse(call.inputJson), fields = rules[op][2];
     if (!data || typeof data !== 'object' || Array.isArray(data) || Object.keys(data).length !== Object.keys(fields).length || Object.entries(fields).some(([k, t]) => typeof data[k] !== (t === 'integer' ? 'number' : 'string'))) throw new Error('KITCHEN_INVALID_INPUT');
     signal.throwIfAborted();
