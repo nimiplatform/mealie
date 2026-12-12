@@ -35,7 +35,10 @@ export class KitchenCompanion {
         for (const canceled of batch.canceledCallIds) this.active.get(canceled)?.abort();
         for (const call of batch.calls) void this.handle(call).catch(() => { /* Invalidated sessions cannot send a completion. */ });
       }
-    } finally { await this.integration.unregisterProvider({ targetRef: this.target }); }
+    } finally {
+      this.stop();
+      await this.integration.unregisterProvider({ targetRef: this.target });
+    }
   }
   stop() {
     this.lifetime.abort();

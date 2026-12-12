@@ -55,6 +55,42 @@ test('an admitted operation uses the scoped kitchen directly', async t => {
   assert.equal(reads.length, 1);
 });
 
+test('a failed poll cancels a write waiting for kitchen startup before unregistering', async () => {
+  const ready = Promise.withResolvers(), writes = [], replies = [];
+  let request, abortedAtUnregister, polls = 0;
+  const kitchen = {
+    async request(path, query, req) {
+      request = req;
+      await ready.promise;
+      req.signal.throwIfAborted();
+      writes.push(path);
+      return Response.json({ id: 'plan' });
+    },
+  };
+  const pc = new KitchenCompanion({
+    async registerProvider() { return { targetRef: 'primary' }; },
+    async pollProvider() {
+      if (++polls > 1) throw new Error('poll interrupted');
+      return {
+        calls: [{ callId: 'plan', targetRef: 'primary', consumerRef: 'web', operation: 'kitchen.plan',
+          inputJson: JSON.stringify({ recipeId: listId, date: '2026-12-01' }) }],
+        canceledCallIds: [],
+      };
+    },
+    async completeProvider(reply) { replies.push(reply); },
+    async unregisterProvider() {
+      abortedAtUnregister = request.signal.aborted;
+      ready.resolve();
+    },
+  }, kitchen);
+  await assert.rejects(pc.serve(), /poll interrupted/);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(request.method, 'POST');
+  assert.equal(abortedAtUnregister, true);
+  assert.deepEqual(writes, []);
+  assert.deepEqual(replies, []);
+});
+
 test('a write-only Home grant can discover the kitchen without granting reads', async () => {
   const target = { kind: 'app', integrationId: 'io.github.nimiplatform.mealie.kitchen.v2', available: true, permittedOperations: ['kitchen.import'] };
   const scope = { signal: new AbortController().signal, client: { integration: { listCatalog: async () => [target] } } };
