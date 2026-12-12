@@ -54,6 +54,10 @@ Use the Node and pnpm versions in `package.json`. The root and `frontend` have s
 
 Open Nimi Home in Developer Mode and run `pnpm dev`. To reopen an existing kitchen use `pnpm exec nimi-app dev --list-registrations`, then `pnpm exec nimi-app dev --shell electron --resume <selector>`. The browser companion uses the primary PC’s kitchen. Keep it running, start `pnpm dev:web` and authorize the registered Web source in Home for the operations you need.
 
+Run `pnpm run test:backend:core` to test the backend without the English NLTK tagger. This suite includes ingredient substitutions that use the kitchen database.
+
+Run `pnpm run test:backend:tagger` to test ingredient text with the English tagger. This command, `pnpm run test:app` and the desktop production build require the same tagger archive. If the build cache lacks the archive, these commands download it from NLTK. Mealie checks the SHA256 digest before it extracts the files.
+
 After `pnpm exec nimi-app check --production`, run `pnpm run test:app` for the kitchen and `pnpm -C frontend run test:ci` for the Nuxt tests. Use `pnpm run build:web:release` for the Web companion. On a matching host build the `macos-aarch64` or `windows-x86_64` target, then run `pnpm exec nimi-app pack --target <target> --production` for local import. Include the source and redistribution notices for the fork and bundled media tools.
 
 ## Support

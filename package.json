@@ -22,6 +22,8 @@
     "build:web:release": "vite build --config vite.web.config.ts --mode web-release",
     "build:electron": "tsc -p tsconfig.electron.json && node scripts/bundle-electron-preload.mjs",
     "build:electron:production": "node scripts/clean-electron-production.mjs && corepack pnpm run build:renderer && corepack pnpm run build:electron && node scripts/kitchen-uv.mjs run --frozen --group bundle --extra pgsql dev/build-kitchen.py && node scripts/package-electron-production.mjs",
+    "test:backend:core": "node scripts/kitchen-uv.mjs run --frozen --extra pgsql pytest -m \"not ingredient_tagger\"",
+    "test:backend:tagger": "corepack pnpm run prepare:kitchen && node scripts/kitchen-uv.mjs run --frozen --extra pgsql pytest -m ingredient_tagger",
     "test:app": "corepack pnpm run build:electron && node --test tests/nimi/*.test.mjs && corepack pnpm run prepare:kitchen && node scripts/kitchen-uv.mjs run --frozen --extra pgsql pytest && cd frontend && corepack pnpm install --frozen-lockfile && corepack pnpm test:ci",
     "postinstall": "install-electron --no",
     "dev:shell": "nimi-app dev",
