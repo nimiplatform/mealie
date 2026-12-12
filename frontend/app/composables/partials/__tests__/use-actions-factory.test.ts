@@ -9,9 +9,9 @@ describe("useStoreActions", () => {
     createOne: vi.fn(),
     updateOne: vi.fn(),
     deleteOne: vi.fn(),
-  } as unknown as BaseCRUDAPI<unknown, unknown, unknown>;
+  } as unknown as BaseCRUDAPI<unknown, { id: string }, unknown>;
 
-  const mockStore = ref([]);
+  const mockStore = ref<{ id: string }[]>([]);
   const mockLoading = ref(false);
   const mockInitialized = ref(false);
 
@@ -55,6 +55,19 @@ describe("useStoreActions", () => {
 
     await promise;
     expect(mockLoading.value).toBe(false);
+  });
+
+  test("failed refresh releases the loading state without replacing saved items", async () => {
+    const initialized = ref(false);
+    const loading = ref(false);
+    const items = ref([{ id: "saved" }]);
+    const actions = useStoreActions("test-store", mockApi, items, loading, initialized);
+    mockApi.getAll = vi.fn().mockRejectedValue(new Error("offline"));
+
+    await expect(actions.refresh()).rejects.toThrow("offline");
+    expect(loading.value).toBe(false);
+    expect(initialized.value).toBe(false);
+    expect(items.value).toEqual([{ id: "saved" }]);
   });
 
   test("refresh sets initialized to true even when store returns empty results", async () => {

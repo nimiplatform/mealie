@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from "vitest";
 import { effectScope } from "vue";
 import { useRecipeSearch } from "../use-recipe-search";
 import type { UserApi } from "~/lib/api";
-import type { Recipe } from "~/lib/api/types/recipe";
+import { makeRecipeSummary } from "~/tests/factories";
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -32,8 +32,8 @@ describe("useRecipeSearch", () => {
     const searchState = scope.run(() => useRecipeSearch(api))!;
 
     try {
-      const chickenRecipe = { id: "chicken" } as unknown as Recipe;
-      const pastaRecipe = { id: "pasta" } as unknown as Recipe;
+      const chickenRecipe = makeRecipeSummary({ id: "chicken" });
+      const pastaRecipe = makeRecipeSummary({ id: "pasta" });
 
       searchState.query.value = "chicken";
       const firstSearch = searchState.trigger();
@@ -86,7 +86,7 @@ describe("useRecipeSearch", () => {
     const searchState = scope.run(() => useRecipeSearch(api))!;
 
     try {
-      const pastaRecipe = { id: "pasta" } as unknown as Recipe;
+      const pastaRecipe = makeRecipeSummary({ id: "pasta" });
 
       searchState.query.value = "chicken";
       const firstSearch = searchState.trigger();

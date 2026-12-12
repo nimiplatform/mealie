@@ -11,11 +11,12 @@ const routes = {
 };
 
 export class PublicCookbooksApi extends BaseCRUDAPIReadOnly<CookBookOut> {
+    readonly baseRoute;
+    readonly itemRoute;
+
     constructor(requests: ApiRequestInstance, groupSlug: string) {
-        super(
-            requests,
-            routes.cookbooksGroupSlug(groupSlug),
-            (itemId: string | number) => routes.cookbooksGroupSlugCookbookId(groupSlug, itemId)
-        );
+      super(requests);
+      this.baseRoute = routes.cookbooksGroupSlug(groupSlug);
+      this.itemRoute = (itemId: string | number) => routes.cookbooksGroupSlugCookbookId(groupSlug, itemId);
     }
 }

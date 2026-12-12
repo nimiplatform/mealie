@@ -1,5 +1,3 @@
-import kitchenZhCN from "../nimi/zh-CN.json";
-
 // CODE_GEN_ID: DATE_LOCALES
 import * as afZA from "./lang/dateTimeFormats/af-ZA.json";
 import * as arSA from "./lang/dateTimeFormats/ar-SA.json";
@@ -95,7 +93,6 @@ export default defineI18nConfig(() => {
     legacy: false,
     locale: "en-US",
     availableLocales: Object.keys(datetimeFormats),
-    messages: { "zh-CN": kitchenZhCN },
     datetimeFormats: datetimeFormats as any,
     fallbackLocale: "en-US",
     fallbackWarn: true,

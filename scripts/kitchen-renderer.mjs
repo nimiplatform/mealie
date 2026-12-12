@@ -7,7 +7,7 @@ if (!['dev', 'build'].includes(mode)) throw new Error('Choose dev or build');
 const windows = process.platform === 'win32';
 // The supervised profile's TMPDIR can exceed macOS's Unix socket address limit.
 const env = { ...process.env, NITRO_NO_UNIX_SOCKET: '1', NUXT_TELEMETRY_DISABLED: '1', MEALIE_RENDERER: 'desktop' };
-// The upstream frontend owns its independent frozen pnpm 12 lock. The Host uses pnpm 10.
+// The Nuxt frontend installs from its own lockfile with the same pnpm as the host.
 const options = { cwd: frontend, env, shell: windows, stdio: 'inherit' };
 const install = spawnSync('corepack', ['pnpm', 'install', '--frozen-lockfile'], options);
 if (install.status !== 0) throw install.error || new Error('Mealie frontend installation failed');

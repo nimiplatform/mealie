@@ -1,6 +1,6 @@
 import { useAsyncKey } from "../use-utils";
 import { useUserApi } from "~/composables/api";
-import type { VForm } from "~/types/vuetify";
+import type { VForm } from "~/types/auto-forms";
 import type { ToolOut } from "~/lib/api/types/recipe";
 
 export const useTools = function (eager = true) {
@@ -27,7 +27,7 @@ export const useTools = function (eager = true) {
           return data.items;
         }
         else {
-          return null;
+          return [];
         }
       });
 
@@ -47,8 +47,9 @@ export const useTools = function (eager = true) {
     },
 
     async createOne(domForm: VForm | null = null) {
-      if (domForm && !domForm.validate()) {
+      if (domForm && !(await domForm.validate()).valid) {
         validForm.value = false;
+        return;
       }
 
       loading.value = true;
@@ -86,14 +87,7 @@ export const useTools = function (eager = true) {
     },
   };
 
-  const tools = (() => {
-    if (eager) {
-      return actions.getAll();
-    }
-    else {
-      return ref([]);
-    }
-  })();
+  const tools = eager ? actions.getAll().data : ref<ToolOut[]>([]);
 
   return {
     tools,

@@ -13,12 +13,13 @@ const routes = {
 };
 
 export class PublicRecipeApi extends BaseCRUDAPIReadOnly<RecipeOut, RecipeSummary> {
+  readonly baseRoute;
+  readonly itemRoute;
+
   constructor(requests: ApiRequestInstance, private readonly groupSlug: string) {
-    super(
-      requests,
-      routes.recipesGroupSlug(groupSlug),
-      (itemId: string | number) => routes.recipesGroupSlugRecipeSlug(groupSlug, itemId)
-    );
+    super(requests);
+    this.baseRoute = routes.recipesGroupSlug(groupSlug);
+    this.itemRoute = (itemId: string | number) => routes.recipesGroupSlugRecipeSlug(groupSlug, itemId);
   }
 
   async search(rsq: RecipeSearchQuery) {

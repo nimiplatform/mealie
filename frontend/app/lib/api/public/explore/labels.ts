@@ -11,11 +11,12 @@ const routes = {
 };
 
 export class PublicLabelsApi extends BaseCRUDAPIReadOnly<MultiPurposeLabelOut> {
+    readonly baseRoute;
+    readonly itemRoute;
+
     constructor(requests: ApiRequestInstance, groupSlug: string) {
-        super(
-            requests,
-            routes.labelsGroupSlug(groupSlug),
-            (itemId: string | number) => routes.labelsGroupSlugLabelId(groupSlug, itemId)
-        );
+      super(requests);
+      this.baseRoute = routes.labelsGroupSlug(groupSlug);
+      this.itemRoute = (itemId: string | number) => routes.labelsGroupSlugLabelId(groupSlug, itemId);
     }
 }

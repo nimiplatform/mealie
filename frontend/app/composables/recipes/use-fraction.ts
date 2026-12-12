@@ -1,7 +1,7 @@
 /* frac.js (C) 2012-present SheetJS -- http://sheetjs.com */
 /* https://developer.aliyun.com/mirror/npm/package/frac/v/0.3.0 Apache license */
 
-function frac(x: number, D: number, mixed: boolean) {
+function frac(x: number, D: number, mixed: boolean): [number, number, number] {
   let n1 = Math.floor(x);
   let d1 = 1;
   let n2 = n1 + 1;

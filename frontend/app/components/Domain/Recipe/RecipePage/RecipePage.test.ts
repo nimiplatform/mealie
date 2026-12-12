@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import RecipePage from "./RecipePage.vue";
 import { clearPageState } from "~/composables/recipe-page/shared-state";
 import type { NoUndefinedField } from "~/lib/api/types/non-generated";
-import type { Recipe, RecipeIngredient } from "~/lib/api/types/recipe";
+import type { RecipeOut, RecipeIngredient } from "~/lib/api/types/recipe";
 
 const mocks = vi.hoisted(() => ({ updateOne: vi.fn() }));
 
@@ -42,7 +42,7 @@ vi.mock("~/composables/use-households", () => ({
 }));
 
 interface RecipePageInstance {
-  recipe: NoUndefinedField<Recipe>;
+  recipe: NoUndefinedField<RecipeOut>;
   instructionForm: { validate: () => Promise<{ valid: boolean }> };
   toggleIsParsing: (value: boolean) => void;
   saveParsedIngredients: (ingredients: NoUndefinedField<RecipeIngredient[]>) => Promise<void>;
@@ -91,7 +91,7 @@ describe("RecipePage parsing navigation", () => {
       name: "Original",
       recipeIngredient: [],
       recipeInstructions: [],
-    } as unknown as NoUndefinedField<Recipe>;
+    } as unknown as NoUndefinedField<RecipeOut>;
     // Exercise the page's save handlers and route watchers without rendering its editors.
     wrapper = mount({ ...RecipePage, render: () => null }, {
       props: { modelValue: recipe },

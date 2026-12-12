@@ -1,3 +1,5 @@
+import kitchenZhCN from "../../../nimi/zh-CN.json";
+
 export default defineI18nLocale(async () => {
   const { zhHans: $vuetify } = await import("vuetify/locale");
   const { default: zhCN } = await import("../messages/zh-CN.json");
@@ -6,6 +8,7 @@ export default defineI18nLocale(async () => {
   );
   return {
     ...zhCN,
+    ...kitchenZhCN,
     "unit-names": unitNames,
     $vuetify,
   };

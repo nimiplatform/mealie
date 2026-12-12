@@ -111,8 +111,8 @@ export function useIngredientTextParser() {
         const minVal = 1 / FRAC_MIN_DENOM;
         const isUnderMinVal = !(scaledQuantity >= minVal);
 
-        const fraction = !isUnderMinVal ? frac(scaledQuantity, FRAC_MIN_DENOM, true) : [0, 1, FRAC_MIN_DENOM];
-        if (fraction[0] !== undefined && fraction[0] > 0) {
+        const fraction: [number, number, number] = !isUnderMinVal ? frac(scaledQuantity, FRAC_MIN_DENOM, true) : [0, 1, FRAC_MIN_DENOM];
+        if (fraction[0] > 0) {
           returnQty += fraction[0];
         }
 

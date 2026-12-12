@@ -21,7 +21,7 @@ it("offers documents until the kitchen has image input", async () => {
     },
   });
   try {
-    const accept = () => wrapper.get("input[type=file]").attributes("accept").split(",");
+    const accept = () => wrapper.get("input[type=file]").attributes("accept")?.split(",");
     expect(accept()).toContain(".md");
     expect(accept()).not.toContain("image/*");
     expect(wrapper.get("button").text()).toBe("Upload recipe documents");

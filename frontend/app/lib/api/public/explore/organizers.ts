@@ -15,31 +15,34 @@ const routes = {
 };
 
 export class PublicCategoriesApi extends BaseCRUDAPIReadOnly<CategoryOut> {
+    readonly baseRoute;
+    readonly itemRoute;
+
     constructor(requests: ApiRequestInstance, groupSlug: string) {
-        super(
-            requests,
-            routes.categoriesGroupSlug(groupSlug),
-            (itemId: string | number) => routes.categoriesGroupSlugCategoryId(groupSlug, itemId)
-        );
+      super(requests);
+      this.baseRoute = routes.categoriesGroupSlug(groupSlug);
+      this.itemRoute = (itemId: string | number) => routes.categoriesGroupSlugCategoryId(groupSlug, itemId);
     }
 }
 
 export class PublicTagsApi extends BaseCRUDAPIReadOnly<TagOut> {
+    readonly baseRoute;
+    readonly itemRoute;
+
     constructor(requests: ApiRequestInstance, groupSlug: string) {
-        super(
-            requests,
-            routes.tagsGroupSlug(groupSlug),
-            (itemId: string | number) => routes.tagsGroupSlugTagId(groupSlug, itemId)
-        );
+      super(requests);
+      this.baseRoute = routes.tagsGroupSlug(groupSlug);
+      this.itemRoute = (itemId: string | number) => routes.tagsGroupSlugTagId(groupSlug, itemId);
     }
 }
 
 export class PublicToolsApi extends BaseCRUDAPIReadOnly<ToolOut> {
+    readonly baseRoute;
+    readonly itemRoute;
+
     constructor(requests: ApiRequestInstance, groupSlug: string) {
-        super(
-            requests,
-            routes.toolsGroupSlug(groupSlug),
-            (itemId: string | number) => routes.toolsGroupSlugToolId(groupSlug, itemId)
-        );
+      super(requests);
+      this.baseRoute = routes.toolsGroupSlug(groupSlug);
+      this.itemRoute = (itemId: string | number) => routes.toolsGroupSlugToolId(groupSlug, itemId);
     }
 }

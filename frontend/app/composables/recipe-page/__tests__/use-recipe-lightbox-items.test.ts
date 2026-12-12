@@ -83,8 +83,7 @@ describe("buildRecipeLightboxItems", () => {
       assetUrl,
     });
 
-    expect(items[0].label).toBe("untitled.png");
-    expect(items[0].alt).toBe("untitled.png");
+    expect(items[0]).toMatchObject({ label: "untitled.png", alt: "untitled.png" });
   });
 
   test("handles missing assets array", () => {

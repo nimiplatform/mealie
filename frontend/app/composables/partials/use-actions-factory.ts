@@ -4,7 +4,7 @@ import type { BaseCRUDAPI, BaseCRUDAPIReadOnly } from "~/lib/api/base/base-clien
 import type { QueryValue } from "~/lib/api/base/route";
 
 interface ReadOnlyStoreActions<T extends BoundT> {
-  getAll(page?: number, perPage?: number, params?: any): AsyncData<T[] | null, NuxtError<unknown> | null>;
+  getAll(page?: number, perPage?: number, params?: any): AsyncData<T[] | undefined, NuxtError<unknown> | undefined>;
   refresh(page?: number, perPage?: number, params?: any): Promise<void>;
 }
 
@@ -43,12 +43,7 @@ export function useReadOnlyActions<T extends BoundT>(
           allRef.value = data.items;
         }
 
-        if (data) {
-          return data.items ?? [];
-        }
-        else {
-          return [];
-        }
+        return data?.items ?? [];
       }
       finally {
         loading.value = false;
@@ -64,14 +59,16 @@ export function useReadOnlyActions<T extends BoundT>(
     params.orderDirection ??= "asc";
 
     loading.value = true;
-    const { data } = await api.getAll(page, perPage, params);
-
-    if (data && data.items && allRef) {
-      allRef.value = data.items;
+    try {
+      const { data } = await api.getAll(page, perPage, params);
+      if (data && allRef) {
+        allRef.value = data.items;
+      }
+      initialized.value = true;
     }
-
-    initialized.value = true;
-    loading.value = false;
+    finally {
+      loading.value = false;
+    }
   }
 
   return {
@@ -94,50 +91,9 @@ export function useStoreActions<T extends BoundT>(
   initialized: Ref<boolean>,
   defaultQueryParams: Record<string, QueryValue> = {},
 ): StoreActions<T> {
-  function getAll(page = 1, perPage = -1, params = {} as Record<string, QueryValue>) {
-    params = { ...defaultQueryParams, ...params };
-    params.orderBy ??= "name";
-    params.orderDirection ??= "asc";
-
-    const allItems = useAsyncData(storeKey, async () => {
-      loading.value = true;
-      try {
-        const { data } = await api.getAll(page, perPage, params);
-
-        if (data && allRef) {
-          allRef.value = data.items;
-        }
-
-        if (data) {
-          return data.items ?? [];
-        }
-        else {
-          return [];
-        }
-      }
-      finally {
-        loading.value = false;
-      }
-    });
-
-    return allItems;
-  }
-
-  async function refresh(page = 1, perPage = -1, params = {} as Record<string, QueryValue>) {
-    params = { ...defaultQueryParams, ...params };
-    params.orderBy ??= "name";
-    params.orderDirection ??= "asc";
-
-    loading.value = true;
-    const { data } = await api.getAll(page, perPage, params);
-
-    if (data && data.items && allRef) {
-      allRef.value = data.items;
-    }
-
-    initialized.value = true;
-    loading.value = false;
-  }
+  const { getAll, refresh } = useReadOnlyActions(
+    storeKey, api, allRef, loading, initialized, defaultQueryParams,
+  );
 
   async function createOne(createData: T) {
     loading.value = true;

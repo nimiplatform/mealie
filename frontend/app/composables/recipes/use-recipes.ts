@@ -81,11 +81,9 @@ export const useLazyRecipes = function (publicGroupSlug: string | null = null) {
   }
 
   function removeRecipe(slug: string) {
-    for (let i = 0; i < recipes?.value?.length; i++) {
-      if (recipes?.value[i].slug === slug) {
-        recipes?.value.splice(i, 1);
-        break;
-      }
+    const index = recipes.value.findIndex(recipe => recipe.slug === slug);
+    if (index !== -1) {
+      recipes.value.splice(index, 1);
     }
   }
 

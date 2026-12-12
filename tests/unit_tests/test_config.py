@@ -1,13 +1,13 @@
 import json
-import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 import pytest
 from pydantic import ValidationError
+from sqlalchemy.engine import make_url
 
-from mealie.core.config import get_app_settings
+from mealie.core.config import determine_data_dir, get_app_settings
 from mealie.core.settings.settings import AppSettings, determine_secrets
 
 
@@ -94,7 +94,11 @@ def test_default_connection_args(monkeypatch):
     monkeypatch.setenv("DB_ENGINE", "sqlite")
     get_app_settings.cache_clear()
     app_settings = get_app_settings()
-    assert re.match(r"sqlite:////.*mealie*.db", app_settings.DB_URL)
+    assert app_settings.DB_URL
+    url = make_url(app_settings.DB_URL)
+    assert url.drivername == "sqlite"
+    assert url.database
+    assert Path(url.database) == determine_data_dir() / "mealie.db"
 
 
 def test_pg_connection_args(monkeypatch):

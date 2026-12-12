@@ -57,7 +57,7 @@ let currentIframeHosts: string[] = [];
 purifier.addHook("uponSanitizeAttribute", (_node, data) => {
   if (data.attrName === "style") {
     const styles = data.attrValue.split(";").filter((style) => {
-      const [property] = style.split(":");
+      const [property = ""] = style.split(":", 1);
       return ALLOWED_STYLE_PROPERTIES.includes(property.trim().toLowerCase());
     });
     data.attrValue = styles.join(";");

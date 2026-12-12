@@ -65,6 +65,7 @@ export function makePlanEntry(overrides: Partial<PlanEntryOut> = {}): PlanEntryO
     id: 1,
     date: "2026-08-19",
     endDate: null,
+    position: 0,
     entryType: "dinner",
     title: "",
     text: "",

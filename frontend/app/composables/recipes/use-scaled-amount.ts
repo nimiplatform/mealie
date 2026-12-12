@@ -10,7 +10,7 @@ function formatQuantity(val: number): string {
   let valString = "";
   const fraction = frac(val, 10, true);
 
-  if (fraction[0] !== undefined && fraction[0] > 0) {
+  if (fraction[0] > 0) {
     valString += fraction[0];
   }
 

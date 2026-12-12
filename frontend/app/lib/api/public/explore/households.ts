@@ -11,11 +11,12 @@ const routes = {
 };
 
 export class PublicHouseholdApi extends BaseCRUDAPIReadOnly<HouseholdSummary> {
+  readonly baseRoute;
+  readonly itemRoute;
+
   constructor(requests: ApiRequestInstance, groupSlug: string) {
-    super(
-      requests,
-      routes.householdsGroupSlug(groupSlug),
-      (itemId: string | number) => routes.householdsGroupSlugHouseholdSlug(groupSlug, itemId)
-    );
+    super(requests);
+    this.baseRoute = routes.householdsGroupSlug(groupSlug);
+    this.itemRoute = (itemId: string | number) => routes.householdsGroupSlugHouseholdSlug(groupSlug, itemId);
   }
 }

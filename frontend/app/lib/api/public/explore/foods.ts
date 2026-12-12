@@ -11,11 +11,12 @@ const routes = {
 };
 
 export class PublicFoodsApi extends BaseCRUDAPIReadOnly<IngredientFoodOut> {
+    readonly baseRoute;
+    readonly itemRoute;
+
     constructor(requests: ApiRequestInstance, groupSlug: string) {
-        super(
-            requests,
-            routes.foodsGroupSlug(groupSlug),
-            (itemId: string | number) => routes.foodsGroupSlugFoodId(groupSlug, itemId)
-        );
+      super(requests);
+      this.baseRoute = routes.foodsGroupSlug(groupSlug);
+      this.itemRoute = (itemId: string | number) => routes.foodsGroupSlugFoodId(groupSlug, itemId);
     }
 }

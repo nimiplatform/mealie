@@ -3,12 +3,13 @@ import { getShareLinkFields, useGroupRecipeActions } from "../use-group-recipe-a
 import type { GroupRecipeActionOut } from "~/lib/api/types/household";
 import type { RecipeOut } from "~/lib/api/types/recipe";
 
+const getActions = vi.fn().mockResolvedValue({ data: { items: [] } });
 const createShareToken = vi.fn();
 const alertError = vi.fn();
 
 vi.mock("~/composables/api", () => ({
   useUserApi: () => ({
-    groupRecipeActions: { getAll: vi.fn().mockResolvedValue({ data: { items: [] } }) },
+    groupRecipeActions: { getAll: getActions },
     recipes: { share: { createOne: createShareToken } },
   }),
 }));
@@ -79,6 +80,12 @@ describe("execute", () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+  });
+
+  test("refresh uses the chosen recipe action sort order", async () => {
+    const { actions } = useGroupRecipeActions("title", "desc");
+    await actions.refresh();
+    expect(getActions).toHaveBeenLastCalledWith(1, -1, { orderBy: "title", orderDirection: "desc" });
   });
 
   test("replaces each field with its own share link", async () => {

@@ -98,8 +98,8 @@ export default withNuxt(
     },
   },
   {
-    // The injected Desktop plugin consumes Kit from the Host's separately locked package.
-    files: ["nimi/desktop.client.ts"],
+    // The desktop bootstrap and plugin consume App Tools and Kit from the host package.
+    files: ["nuxt.config.ts", "nimi/desktop.client.ts"],
     rules: {
       "import/no-extraneous-dependencies": ["error", {
         packageDir: [import.meta.dirname, fileURLToPath(new URL("../", import.meta.url))],

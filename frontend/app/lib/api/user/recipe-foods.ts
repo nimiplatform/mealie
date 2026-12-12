@@ -1,5 +1,6 @@
 import { BaseCRUDAPI } from "../base/base-clients";
-import type { IngredientFoodCreate, IngredientFoodOut } from "~/lib/api/types/recipe";
+import type { IngredientFoodCreate, IngredientFoodMerge, IngredientFoodOut } from "~/lib/api/types/recipe";
+import type { SuccessResponse } from "~/lib/api/types/response";
 
 const prefix = "/api";
 
@@ -19,6 +20,6 @@ export class FoodAPI extends BaseCRUDAPI<IngredientFoodCreate, IngredientFoodOut
   }
 
   merge(fromId: string, toId: string) {
-    return this.requests.put<IngredientFoodOut>(routes.merge, { fromFood: fromId, toFood: toId });
+    return this.requests.put<SuccessResponse, IngredientFoodMerge>(routes.merge, { fromFood: fromId, toFood: toId });
   }
 }
