@@ -1,6 +1,8 @@
 {
   "nimi": {
     "models": "Kitchen models",
+    "recipe-parsing": "Recipe Parsing",
+    "audio-transcription": "Audio Transcription",
     "connected": "Connected",
     "disconnected": "Not connected",
     "text-required": "Choose a text model in Nimi Center to import your recipe. Your draft stays here.",

@@ -1,6 +1,8 @@
 {
   "nimi": {
     "models": "厨房模型",
+    "recipe-parsing": "食谱解析",
+    "audio-transcription": "音频转写",
     "connected": "已连接",
     "disconnected": "未连接",
     "text-required": "请在 Nimi Center 选择文本模型后再导入食谱。草稿会保留在这里。",

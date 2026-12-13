@@ -1,5 +1,6 @@
 import type { NimiShellElement } from "@nimiplatform/app-shell";
-import { watch } from "vue";
+import { onScopeDispose, watch } from "vue";
+import { useGlobalI18n } from "~/composables/use-global-i18n";
 import { ensureNimiShellMounted } from "@nimiplatform/app-shell/runtime";
 import { resetGroupSelf, useGroupSelf } from "~/composables/use-groups";
 
@@ -20,10 +21,19 @@ export default defineNuxtPlugin({
     }
 
     const shell: NimiShellElement | null = ensureNimiShellMounted(document);
-    nuxtApp.hook("app:mounted", async () => {
-      const { actions } = await nuxtApp.runWithContext(useGroupSelf);
-      const stop = watch(nuxtApp.$i18n.locale, (lang) => {
+    nuxtApp.hook("vue:setup", () => {
+      const i18n = useGlobalI18n();
+      const { actions } = useGroupSelf();
+      watch(i18n.locale, (lang) => {
         document.documentElement.lang = lang;
+        const slots = shell?.bootstrap.aiSlots;
+        if (slots) {
+          const labels: Record<string, string> = {
+            main: i18n.t("nimi.recipe-parsing"),
+            transcribe: i18n.t("nimi.audio-transcription"),
+          };
+          shell.setDeclaredSlots(slots.map(slot => ({ ...slot, label: labels[slot.slotId] ?? slot.label })));
+        }
       }, { immediate: true });
       const controller = new AbortController();
       const { signal } = controller;
@@ -36,10 +46,7 @@ export default defineNuxtPlugin({
         if (detail.scope) void actions.refreshModelAvailability();
         else resetGroupSelf();
       }, { signal });
-      nuxtApp.vueApp.onUnmount(() => {
-        stop();
-        controller.abort();
-      });
+      onScopeDispose(() => controller.abort());
     });
   },
 });
