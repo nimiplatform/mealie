@@ -9,7 +9,7 @@ if (!version) throw new Error('Missing pinned uv version in mise.toml');
 const matches = exe => spawnSync(exe, ['--version'], { encoding: 'utf8' }).stdout?.trim().split(/\s+/u)[1] === version;
 const run = (exe, args) => {
   const r = spawnSync(exe, args, { stdio: 'inherit', cwd: root, env: {
-    ...process.env, NLTK_DATA: path.join(root, '.nimi/local/nltk_data'),
+    ...process.env, PYTHONUTF8: '1', NLTK_DATA: path.join(root, '.nimi/local/nltk_data'),
   } });
   if (r.error) throw r.error;
   if (r.status !== 0) process.exit(r.status ?? 1);
