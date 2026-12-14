@@ -1,3 +1,6 @@
 *.css linguist-detectable=false
 *.html linguist-detectable=false
 LICENSE -text
+NIMI_APP.md text eol=lf
+NIMI_APP.*.md text eol=lf
+NIMI_RELEASE_NOTES.md text eol=lf

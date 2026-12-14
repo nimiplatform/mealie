@@ -85,6 +85,7 @@ safety_profile:
     sensitive_data_categories: []
   high_impact_decision_uses: []
 metadata:
+  release_notes: NIMI_RELEASE_NOTES.md
   icon: frontend/public/icons/android-chrome-512x512.png
   author: Hayden and Mealie contributors; Nimi adaptation contributors
   homepage_url: https://github.com/nimiplatform/mealie

@@ -132,10 +132,9 @@ try {
   if (APP_DECLARES_SHARP) {
     await stageDeclaredSharpRuntime(productionSourceRoot);
   }
-  // Electron Packager copies extra resources with fs.cp, which can turn a relative
-  // PyInstaller dylib link into an absolute build-machine link. Seal actual files.
+  const worker = path.join(appRoot, '.nimi/local/freeze/dist/mealie-kitchen');
   const workerResource = path.join(stagingRoot, 'mealie-kitchen');
-  await cp(path.join(appRoot, '.nimi/local/freeze/dist/mealie-kitchen'), workerResource, { recursive: true, dereference: true });
+  if (!MACOS_BUILD) await cp(worker, workerResource, { recursive: true, dereference: true });
   await mkdir(packagerTempRoot, { recursive: true });
 
   const packagePaths = await packager({
@@ -156,7 +155,12 @@ try {
     // asar matches absolute paths with matchBase; a slash-free pattern matches file names,
     // because '**' does not cross the dot directories of this staging or the App's path.
     asar: { unpack: '*.{node,dylib,dll}' },
-    extraResource: [workerResource, ...(MACOS_BUILD ? [path.join(stagingRoot, 'nimi-native')] : [])],
+    extraResource: MACOS_BUILD ? [path.join(stagingRoot, 'nimi-native')] : [workerResource],
+    // Keep the relative links in PyInstaller's Python.framework intact for codesign.
+    afterCopyExtraResources: MACOS_BUILD ? [async ({ buildPath }) => {
+      const resources = path.join(buildPath, `${APP_EXECUTABLE_NAME}.app`, 'Contents', 'Resources');
+      await cp(worker, path.join(resources, path.basename(worker)), { recursive: true, verbatimSymlinks: true });
+    }] : [],
     prune: false,
     quiet: true,
     derefSymlinks: true,

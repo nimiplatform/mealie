@@ -6,6 +6,7 @@ on:
 
 jobs:
   commit-version-bump:
+    if: github.repository == 'mealie-recipes/mealie'
     name: Commit version bump to repository
     runs-on: ubuntu-latest
     permissions:
