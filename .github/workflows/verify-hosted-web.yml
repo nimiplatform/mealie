@@ -25,6 +25,8 @@ jobs:
       - run: corepack enable && pnpm install --frozen-lockfile
       - name: Test the PC kitchen and companion API
         run: |
+          sudo apt-get update
+          sudo apt-get install -y libsasl2-dev libldap2-dev libssl-dev
           pnpm run prepare:kitchen
           node scripts/kitchen-uv.mjs run --frozen --extra pgsql pytest
       - name: Check the archive before tagging
