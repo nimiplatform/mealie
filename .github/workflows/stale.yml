@@ -1,8 +1,7 @@
 # Documentation: https://github.com/marketplace/actions/close-stale-issues
 name: 'Stale: Flag and close stale issues and PRs'
 on:
-  schedule:
-    - cron: '30 1 * * *'
+  workflow_dispatch:
 
 permissions:
   issues: write
