@@ -36,6 +36,7 @@ def normalize(val: str) -> str:
     return val
 
 
+@pytest.mark.ingredient_tagger
 @pytest.mark.parametrize(
     "test_ingredient",
     [
@@ -79,6 +80,7 @@ def test_nlp_parser(unique_local_group_id: UUID4, test_ingredient: TestIngredien
             assert not test_ingredient.comments
 
 
+@pytest.mark.ingredient_tagger
 @pytest.mark.parametrize(
     ("source_str", "expected_str"),
     [
@@ -172,6 +174,7 @@ def test_nlp_parser_converts_extra_ingredients(
     assert substitutions[2].note and "onion" in substitutions[2].note
 
 
+@pytest.mark.ingredient_tagger
 @pytest.mark.parametrize(
     "source_str,expected_extra_amounts",
     [
@@ -197,6 +200,7 @@ async def test_nlp_parser_unnamed_amounts_are_not_substitutions(
         assert amount_text.replace(" ", "") in note.replace(" ", ""), f"'{amount_text}' missing from note '{note}'"
 
 
+@pytest.mark.ingredient_tagger
 @pytest.mark.parametrize(
     "source_str",
     [

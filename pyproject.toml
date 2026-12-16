@@ -112,6 +112,9 @@ python_classes = '*Tests'
 python_files = 'test_*'
 python_functions = 'test_*'
 testpaths = ["tests"]
+markers = [
+    "ingredient_tagger: use the English NLTK part-of-speech data to parse ingredients",
+]
 filterwarnings = [
     # Treat every warning not explicitly ignored below as a test failure.
     "error",
