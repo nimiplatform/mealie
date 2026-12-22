@@ -6,6 +6,65 @@ import { asNimiError } from '@nimiplatform/sdk';
 import type { NimiElectronAppBusinessServices } from '@nimiplatform/kit/shell/electron/main';
 import { kitchenModelFlags, runRecipeAI } from './recipe-ai.js';
 
+export interface KitchenSpawnSpec {
+  readonly bin: string;
+  readonly args: readonly string[];
+  readonly cwd: string;
+  readonly env: Record<string, string | undefined>;
+}
+
+/** Build the kitchen worker spawn arguments and allowlisted environment.
+ * When `packaged` is true, all caller/developer env overrides (PATH, PYTHONPATH,
+ * NLTK_DATA, DATA_DIR, MEALIE_*) are ignored in favor of the frozen bundle paths. */
+export function buildKitchenSpawnSpec(options: {
+  readonly root: string;
+  readonly data: string;
+  readonly packaged: boolean;
+  readonly key: string;
+  readonly platform?: NodeJS.Platform;
+  readonly resourcesPath?: string;
+  readonly baseEnv?: NodeJS.ProcessEnv;
+}): KitchenSpawnSpec {
+  const platform = options.platform ?? process.platform;
+  const win = platform === 'win32';
+  const baseEnv = options.baseEnv ?? process.env;
+  const resourcesPath = options.resourcesPath ?? process.resourcesPath ?? '';
+  const workerDir = path.join(resourcesPath, 'mealie-kitchen');
+  const bin = options.packaged
+    ? path.join(workerDir, win ? 'mealie-kitchen.exe' : 'mealie-kitchen')
+    : path.join(options.root, '.venv', win ? 'Scripts/python.exe' : 'bin/python');
+  const args = options.packaged
+    ? []
+    : ['-I', '-B', '-X', 'utf8', path.join(options.root, 'dev/kitchen-entry.py')];
+  const env: Record<string, string | undefined> = {
+    HOME: baseEnv.HOME,
+    SYSTEMROOT: baseEnv.SYSTEMROOT,
+    TEMP: baseEnv.TEMP,
+    TMPDIR: baseEnv.TMPDIR,
+    PATH: options.packaged ? workerDir : baseEnv.PATH,
+    PYTHONUTF8: '1',
+    PYTHONIOENCODING: 'utf-8:strict',
+    PYTHONUNBUFFERED: '1',
+    PYTHONNOUSERSITE: '1',
+    PYTHONDONTWRITEBYTECODE: '1',
+    LANG: 'en_US.UTF-8',
+    PYTHON_DOTENV_DISABLED: '1',
+    PRODUCTION: 'true',
+    ALLOW_PASSWORD_LOGIN: 'false',
+    DATA_DIR: options.data,
+    MEALIE_HOST_KEY: options.key,
+    NLTK_DATA: options.packaged
+      ? path.join(workerDir, '_internal/nltk_data')
+      : path.join(options.root, '.nimi/local/nltk_data'),
+  };
+  return {
+    bin,
+    args,
+    cwd: options.packaged ? options.data : options.root,
+    env,
+  };
+}
+
 export class Kitchen {
   private child?: ChildProcessWithoutNullStreams;
   private readonly lifetime = new AbortController();
@@ -21,16 +80,9 @@ export class Kitchen {
     this.lifetime.signal.throwIfAborted();
     await mkdir(data, { recursive: true, mode: 0o700 });
     this.lifetime.signal.throwIfAborted();
-    const win = process.platform === 'win32';
-    const workerDir = path.join(process.resourcesPath, 'mealie-kitchen');
-    const bin = packaged ? path.join(workerDir, win ? 'mealie-kitchen.exe' : 'mealie-kitchen') : path.join(root, '.venv', win ? 'Scripts/python.exe' : 'bin/python');
-    const child = this.child = spawn(bin, packaged ? [] : [path.join(root, 'dev/kitchen-entry.py')], {
-      cwd: packaged ? data : root, stdio: 'pipe', windowsHide: true,
-      env: { HOME: process.env.HOME, SYSTEMROOT: process.env.SYSTEMROOT, TEMP: process.env.TEMP, TMPDIR: process.env.TMPDIR,
-        PATH: packaged ? workerDir : process.env.PATH, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8:strict', PYTHONUNBUFFERED: '1', PYTHONNOUSERSITE: '1',
-        LANG: 'en_US.UTF-8', PYTHON_DOTENV_DISABLED: '1', PRODUCTION: 'true', ALLOW_PASSWORD_LOGIN: 'false', DATA_DIR: data, MEALIE_HOST_KEY: this.key,
-        NLTK_DATA: packaged ? path.join(workerDir, '_internal/nltk_data') : path.join(root, '.nimi/local/nltk_data'),
-      },
+    const spec = buildKitchenSpawnSpec({ root, data, packaged, key: this.key });
+    const child = this.child = spawn(spec.bin, [...spec.args], {
+      cwd: spec.cwd, stdio: 'pipe', windowsHide: true, env: spec.env,
     });
     child.stderr.pipe(process.stderr, { end: false });
     return new Promise<number>((resolve, reject) => {

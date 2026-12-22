@@ -50,7 +50,7 @@ if (process.platform === 'win32') {
   app.setAppUserModelId(IS_PRODUCTION_BUNDLE ? NATIVE_BUNDLE_IDENTIFIER : `ai.nimi.dev.apps.${APP_ID}`);
 }
 const chromeHost = createNimiElectronAppChromeHost({
-  metadata: { name: "Mealie", version: "3.31.1-nimi.1" },
+  metadata: { name: "Mealie", version: "3.31.3" },
   allowedRendererUrls, app, titleBarStyle: 'native',
   menu: { buildFromTemplate: template => Menu.buildFromTemplate(template as Electron.MenuItemConstructorOptions[]), setApplicationMenu: menu => Menu.setApplicationMenu(menu as Electron.Menu | null) },
 });
@@ -74,6 +74,8 @@ void app.whenReady().then(async () => {
       companion = new KitchenCompanion(services.integration, kitchen);
       void companion.serve().catch(e => console.warn('[mealie-companion]', e instanceof Error ? e.message : 'Unavailable'));
     },
+    // Unconditionally reset Host kitchen, companion and account-scoped windows
+    // on session invalidation (never gate on cause.retryable).
     onSessionInvalidated: () => { generation++; companion?.stop(); companion = undefined; kitchen?.stop(); kitchen = undefined; resetAccountScopedRenderer(); },
   });
   const renderer = new URL(rendererUrl);

@@ -81,25 +81,73 @@ main {
   border-radius: 15px;
   padding: clamp(18px, 3vw, 32px);
 }
-.welcome {
-  max-width: 960px;
+.guest-hero {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1.15fr 0.85fr;
   overflow: hidden;
   padding: 0;
-  margin: 8vh auto;
+  margin: 28px 0 20px;
 }
-.welcome > div {
-  padding: clamp(24px, 5vw, 60px);
+.guest-hero > div {
+  padding: clamp(22px, 4vw, 44px);
 }
-.welcome > img {
+.guest-hero > img {
   width: 100%;
   height: 100%;
+  min-height: 220px;
   object-fit: cover;
 }
-.welcome a {
-  display: block;
+.eyebrow {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--brand);
+}
+.hero-actions {
+  justify-content: flex-start;
   margin-top: 18px;
+}
+.guest-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 0.95fr;
+  align-items: start;
+  gap: 20px;
+}
+.servings {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.servings-count {
+  min-width: 84px;
+  text-align: center;
+  font-weight: 600;
+}
+.checklist {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+.checklist li + li {
+  border-top: 1px solid var(--line);
+}
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0.55rem 0;
+  cursor: pointer;
+}
+.check-row input[type='checkbox'] {
+  margin: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--brand);
+}
+.checklist li.checked span {
+  text-decoration: line-through;
+  color: var(--muted);
 }
 .page-title {
   padding: 26px 0 18px;
@@ -271,10 +319,11 @@ main {
     gap: 5px;
   }
   .workspace,
-  .welcome {
+  .guest-hero,
+  .guest-grid {
     grid-template-columns: 1fr;
   }
-  .welcome > img {
+  .guest-hero > img {
     max-height: 180px;
     grid-row: 1;
   }

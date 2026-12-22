@@ -3,6 +3,7 @@ import { onScopeDispose, watch } from "vue";
 import { useGlobalI18n } from "~/composables/use-global-i18n";
 import { ensureNimiShellMounted } from "@nimiplatform/app-shell/runtime";
 import { resetGroupSelf, useGroupSelf } from "~/composables/use-groups";
+import { createDesktopShellLifecycle } from "./desktop-lifecycle";
 
 export default defineNuxtPlugin({
   name: "mealie-nimi",
@@ -37,14 +38,24 @@ export default defineNuxtPlugin({
       }, { immediate: true });
       const controller = new AbortController();
       const { signal } = controller;
+      const lifecycle = createDesktopShellLifecycle({
+        refreshModelAvailability: () => actions.refreshModelAvailability(),
+        resetGroupSelf,
+      });
+      if (shell) {
+        lifecycle.hydrate(shell.snapshot);
+      }
       shell?.addEventListener("nimi:slot-change", ({ detail }) => {
-        if (shell.scope && (detail.slotId === "main" || detail.slotId === "transcribe")) {
-          void actions.refreshModelAvailability();
-        }
+        lifecycle.onSlotChange(detail.slotId, shell.scope);
       }, { signal });
       shell?.addEventListener("nimi:scope-change", ({ detail }) => {
-        if (detail.scope) void actions.refreshModelAvailability();
-        else resetGroupSelf();
+        lifecycle.onScopeChange(detail, shell.snapshot);
+      }, { signal });
+      shell?.addEventListener("nimi:state-change", ({ detail }) => {
+        lifecycle.onStateChange(detail.snapshot);
+      }, { signal });
+      shell?.addEventListener("nimi:revoked", () => {
+        lifecycle.onRevoked();
       }, { signal });
       onScopeDispose(() => controller.abort());
     });

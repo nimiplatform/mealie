@@ -15,7 +15,7 @@ const rules = {
   'kitchen.shop': ['Add a recipe’s ingredients to a shopping list', 'write', { recipeId: 'string', listId: 'string' }],
 } as const;
 type Op = keyof typeof rules;
-const operations = Object.entries(rules).map(([name, [description, effect, fields]]) => ({ name, description, effect, supportsCancel: false, retryPolicy: 'none',
+const operations = Object.entries(rules).map(([name, [description, effect, fields]]) => ({ name, description, effect, supportsCancel: false as const, retryPolicy: 'none' as const,
   inputSchemaJson: JSON.stringify({ type: 'object', properties: Object.fromEntries(Object.entries(fields).map(([k,type]) => [k,{ type }])), required: Object.keys(fields), additionalProperties: false }),
   outputSchemaJson: JSON.stringify({ type: 'object' }),
 }));

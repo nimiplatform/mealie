@@ -19,10 +19,11 @@ def open_kitchen(directory: Path):
     with (
         (directory / "worker.log").open("ab") as log,
         subprocess.Popen(
-            [sys.executable, str(root / "dev/kitchen-entry.py")],
+            [sys.executable, "-I", "-B", "-X", "utf8", str(root / "dev/kitchen-entry.py")],
             cwd=root,
             env={
                 **{k: os.environ[k] for k in ("PATH", "HOME", "SYSTEMROOT", "TEMP", "TMPDIR") if k in os.environ},
+                "PYTHONDONTWRITEBYTECODE": "1",
                 "DATA_DIR": str(directory),
                 "PRODUCTION": "true",
                 "PYTHON_DOTENV_DISABLED": "1",
