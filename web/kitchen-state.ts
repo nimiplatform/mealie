@@ -4,25 +4,8 @@ import type {
   NimiScopeChangeReason,
 } from '@nimiplatform/app-shell';
 
-/**
- * Exact 6 revocation / pause reason codes emitted by @nimiplatform/app-shell@0.27.0.
- */
-export const REVOCATION_REASON_CODES: ReadonlySet<string> = new Set([
-  'RUNTIME_CLIENT_SOURCE_PAUSED',
-  'RUNTIME_CLIENT_NOT_ADMITTED',
-  'SOURCE_NOT_ALLOWED',
-  'RUNTIME_CLIENT_CONTEXT_INVALID',
-  'PRIMARY_RUNTIME_BINDING_CHANGED',
-  'RUNTIME_CLIENT_SOURCE_CHANGED',
-]);
-
-export function isRevocationReasonCode(reasonCode: string | null | undefined): boolean {
-  return typeof reasonCode === 'string' && REVOCATION_REASON_CODES.has(reasonCode);
-}
-
 export function isRevocationSnapshot(snapshot: NimiAppSessionSnapshot | null | undefined): boolean {
-  if (!snapshot) return false;
-  return Boolean(snapshot.pendingRevocation || isRevocationReasonCode(snapshot.issue?.reasonCode));
+  return snapshot?.revoked === true;
 }
 
 export function isExplicitSignedOutSnapshot(snapshot: NimiAppSessionSnapshot | null | undefined): boolean {
@@ -38,23 +21,23 @@ export function resolveSnapshotScope(snapshot: NimiAppSessionSnapshot | null | u
   if (!snapshot) return null;
   return snapshot.runtime.status === 'connected'
     ? snapshot.runtime.scope
-    : (snapshot.webView?.scope ?? null);
+    : (snapshot.view?.scope ?? null);
 }
 
 /**
- * Unified stable view-key resolver for @nimiplatform/app-shell@0.27.0.
+ * Unified stable view-key resolver for @nimiplatform/app-shell@0.28.0.
  *
- * Always resolves `detailViewKey ?? snapshot?.webView?.viewKey ?? scope?.viewKey ?? null`
- * so Hosted Web (`web-*-*`) and Desktop (`webView === null`, `connection-*`) stay
+ * Always resolves `detailViewKey ?? snapshot?.view?.viewKey ?? scope?.viewKey ?? null`
+ * so Hosted Web (`web-*-*`) and Desktop (`the view uses the connection key`, `connection-*`) stay
  * consistent across `nimi:scope-change` and same-tick `nimi:state-change` without ever
- * comparing `scope.viewKey` against `webView.viewKey` or `identity.viewKey`.
+ * comparing `scope.viewKey` against `view.viewKey` or `identity.viewKey`.
  */
 export function resolveStableViewKey(
   detailViewKey: string | null | undefined,
   snapshot: NimiAppSessionSnapshot | null | undefined,
   scope: NimiAppScope | null | undefined,
 ): string | null {
-  return detailViewKey ?? snapshot?.webView?.viewKey ?? scope?.viewKey ?? null;
+  return detailViewKey ?? snapshot?.view?.viewKey ?? scope?.viewKey ?? null;
 }
 
 export interface KitchenTarget {
@@ -419,7 +402,7 @@ export class KitchenSessionState {
   }
 
   applyStateChange(snapshot: NimiAppSessionSnapshot): KitchenTransitionResult {
-    // 1. Check snapshot.pendingRevocation and all 6 revocation reason codes FIRST.
+    // A revoked session takes precedence over connection and sign-out events.
     if (isRevocationSnapshot(snapshot)) {
       return this.applyRevoked();
     }
@@ -450,7 +433,7 @@ export class KitchenSessionState {
     // 5. Unavailable identity/runtime with no retained webView clears private state.
     if (
       (snapshot.identity.status === 'unavailable' || snapshot.runtime.status === 'unavailable')
-      && snapshot.webView === null
+      && snapshot.view === null
     ) {
       const hadState = this.hasPrivateState();
       this.resetAll();
@@ -484,7 +467,7 @@ export class KitchenSessionState {
     if (
       !this.revoked
       && snapshot.identity.status === 'signed-in'
-      && snapshot.webView !== null
+      && snapshot.view !== null
       && nextViewKey !== null
       && nextViewKey === this.viewKey
     ) {

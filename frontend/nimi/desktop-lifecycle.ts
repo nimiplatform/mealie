@@ -20,8 +20,8 @@ export interface DesktopSnapshotLike {
       readonly scope: DesktopScopeLike;
     };
   readonly issue: { readonly reasonCode: string } | null;
-  readonly pendingRevocation: boolean;
-  readonly webView: {
+  readonly revoked: boolean;
+  readonly view: {
     readonly viewKey: string;
     readonly scope: DesktopScopeLike | null;
   } | null;
@@ -34,24 +34,8 @@ export interface DesktopScopeChangeDetail {
   readonly reason: "connected" | "transient-disconnect" | "manual-disconnect" | "signed-out" | "revoked" | "session-changed";
 }
 
-/**
- * Exact 6 revocation / pause reason codes emitted by @nimiplatform/app-shell@0.27.0.
- */
-export const DESKTOP_REVOCATION_REASON_CODES: ReadonlySet<string> = new Set([
-  "RUNTIME_CLIENT_SOURCE_PAUSED",
-  "RUNTIME_CLIENT_NOT_ADMITTED",
-  "SOURCE_NOT_ALLOWED",
-  "RUNTIME_CLIENT_CONTEXT_INVALID",
-  "PRIMARY_RUNTIME_BINDING_CHANGED",
-  "RUNTIME_CLIENT_SOURCE_CHANGED",
-]);
-
 export function isDesktopRevocationSnapshot(snapshot: DesktopSnapshotLike | null | undefined): boolean {
-  if (!snapshot) return false;
-  return Boolean(
-    snapshot.pendingRevocation
-    || (snapshot.issue?.reasonCode && DESKTOP_REVOCATION_REASON_CODES.has(snapshot.issue.reasonCode)),
-  );
+  return snapshot?.revoked === true;
 }
 
 export function isDesktopExplicitSignedOutSnapshot(snapshot: DesktopSnapshotLike | null | undefined): boolean {
@@ -67,14 +51,14 @@ export function resolveDesktopSnapshotScope(snapshot: DesktopSnapshotLike | null
   if (!snapshot) return null;
   return snapshot.runtime.status === "connected"
     ? snapshot.runtime.scope
-    : (snapshot.webView?.scope ?? null);
+    : (snapshot.view?.scope ?? null);
 }
 
 /**
- * Unified stable view-key resolver for @nimiplatform/app-shell@0.27.0.
+ * Unified stable view-key resolver for @nimiplatform/app-shell@0.28.0.
  *
- * Always resolves `detailViewKey ?? snapshot?.webView?.viewKey ?? scope?.viewKey ?? null`
- * so Desktop (`webView === null`) stays consistent across `nimi:scope-change` and
+ * Always resolves `detailViewKey ?? snapshot?.view?.viewKey ?? scope?.viewKey ?? null`
+ * so Desktop stays consistent across `nimi:scope-change` and
  * same-tick `nimi:state-change` without comparing against `identity.viewKey`.
  */
 export function resolveStableViewKey(
@@ -82,7 +66,7 @@ export function resolveStableViewKey(
   snapshot: DesktopSnapshotLike | null | undefined,
   scope: DesktopScopeLike | null | undefined,
 ): string | null {
-  return detailViewKey ?? snapshot?.webView?.viewKey ?? scope?.viewKey ?? null;
+  return detailViewKey ?? snapshot?.view?.viewKey ?? scope?.viewKey ?? null;
 }
 
 export interface DesktopShellLifecycleCallbacks {
@@ -110,7 +94,7 @@ export function createDesktopShellLifecycle(callbacks: DesktopShellLifecycleCall
     detail: DesktopScopeChangeDetail,
     snapshot?: DesktopSnapshotLike | null,
   ): void {
-    // 1. Check revocation FIRST (reason === 'revoked', pendingRevocation, or any of the 6 codes).
+    // A revoked session takes precedence over connection and sign-out events.
     if (detail.reason === "revoked" || isDesktopRevocationSnapshot(snapshot)) {
       clearPrivate(true);
       return;
@@ -157,7 +141,7 @@ export function createDesktopShellLifecycle(callbacks: DesktopShellLifecycleCall
   }
 
   function onStateChange(snapshot: DesktopSnapshotLike): void {
-    // 1. Check snapshot.pendingRevocation & all 6 revocation reason codes FIRST.
+    // A revoked session takes precedence over connection and sign-out events.
     if (isDesktopRevocationSnapshot(snapshot)) {
       clearPrivate(true);
       return;
@@ -184,7 +168,7 @@ export function createDesktopShellLifecycle(callbacks: DesktopShellLifecycleCall
     // 5. Unavailable identity/runtime with no retained webView clears private cache.
     if (
       (snapshot.identity.status === "unavailable" || snapshot.runtime.status === "unavailable")
-      && snapshot.webView === null
+      && snapshot.view === null
     ) {
       if (activeScope !== null || activeViewKey !== null) clearPrivate();
       return;
@@ -197,7 +181,7 @@ export function createDesktopShellLifecycle(callbacks: DesktopShellLifecycleCall
     if (snapshot.identity.status === "signed-in" && nextScope !== null && nextViewKey !== null) {
       revoked = false;
       if (activeScope === nextScope && activeViewKey === nextViewKey) {
-        // Same-tick nimi:state-change immediately following nimi:scope-change on Desktop (webView === null): no-op.
+        // Same-tick nimi:state-change immediately following nimi:scope-change on Desktop (scope-backed view): no-op.
         return;
       }
       if (activeViewKey !== null && activeViewKey !== nextViewKey) {
@@ -213,7 +197,7 @@ export function createDesktopShellLifecycle(callbacks: DesktopShellLifecycleCall
     if (
       !revoked
       && snapshot.identity.status === "signed-in"
-      && snapshot.webView !== null
+      && snapshot.view !== null
       && nextViewKey !== null
       && nextViewKey === activeViewKey
     ) {

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
-  REVOCATION_REASON_CODES,
   SAMPLE_RECIPE,
   KitchenSessionState,
   buildSampleShoppingList,
@@ -15,7 +14,6 @@ import {
   toggleSampleShoppingItem,
 } from '../../web/kitchen-state.ts';
 import {
-  DESKTOP_REVOCATION_REASON_CODES,
   createDesktopShellLifecycle,
   resolveStableViewKey as resolveDesktopStableViewKey,
 } from '../../frontend/nimi/desktop-lifecycle.ts';
@@ -32,12 +30,14 @@ const EXPECTED_SIX_REVOCATION_CODES = [
 
 function makeSnapshot(overrides = {}) {
   return {
+    webView: null,
+    pendingRevocation: false,
     identity: { status: 'signed-out' },
     runtime: { status: 'disconnected' },
     busy: 'none',
     issue: null,
-    pendingRevocation: false,
-    webView: null,
+    revoked: false,
+    view: null,
     ...overrides,
   };
 }
@@ -111,7 +111,7 @@ test('same-view transient disconnect preserves active draft and view across reco
   state.setDraft('Grandma tomato soup');
   assert.equal(state.canWrite(s1.scope, 'web-1-1', 'kitchen-a', 'import'), true);
 
-  // Transient disconnect on the same webView (retained: true).
+  // Transient disconnect on the same view (retained: true).
   s1.controller.abort();
   const dropped = state.applyScopeChange({
     scope: null,
@@ -242,9 +242,12 @@ test('Host main.ts onSessionInvalidated resets unconditionally without gating on
 test('resolveStableViewKey unifies Hosted Web and Desktop without comparing against identity.viewKey', () => {
   const webScope = fakeScope('connection-1').scope;
   const webSnap = makeSnapshot({
+    webView: null,
+    pendingRevocation: false,
+    revoked: false,
     identity: { status: 'signed-in', user: null, viewKey: 'identity-1', signal: new AbortController().signal },
     runtime: { status: 'connected', scope: webScope },
-    webView: { viewKey: 'web-1-1', scope: webScope },
+    view: { viewKey: 'web-1-1', scope: webScope },
   });
   assert.equal(resolveStableViewKey('web-1-1', webSnap, webScope), 'web-1-1');
   assert.equal(resolveStableViewKey(undefined, webSnap, webScope), 'web-1-1');
@@ -252,11 +255,14 @@ test('resolveStableViewKey unifies Hosted Web and Desktop without comparing agai
 
   const desktopScope = fakeScope('connection-7').scope;
   const desktopSnap = makeSnapshot({
+    webView: null,
+    pendingRevocation: false,
+    revoked: false,
     identity: { status: 'signed-in', user: null, viewKey: 'identity-7', signal: new AbortController().signal },
     runtime: { status: 'connected', scope: desktopScope },
-    webView: null,
+    view: { viewKey: desktopScope.viewKey, scope: desktopScope },
   });
-  // Desktop (webView === null) resolves scope.viewKey consistently across scope-change & state-change.
+  // Desktop (scope-backed view) resolves scope.viewKey consistently across scope-change & state-change.
   assert.equal(resolveStableViewKey('connection-7', desktopSnap, desktopScope), 'connection-7');
   assert.equal(resolveStableViewKey(undefined, desktopSnap, desktopScope), 'connection-7');
   assert.equal(resolveDesktopStableViewKey('connection-7', desktopSnap, desktopScope), 'connection-7');
@@ -272,9 +278,12 @@ test('same-tick nimi:scope-change + nimi:state-change stays consistent on Hosted
   const webState = new KitchenSessionState();
   const sWeb = fakeScope('connection-1');
   const webConnectedSnap = makeSnapshot({
+    webView: null,
+    pendingRevocation: false,
+    revoked: false,
     identity: { status: 'signed-in', user: null, viewKey: 'identity-1', signal: new AbortController().signal },
     runtime: { status: 'connected', scope: sWeb.scope },
-    webView: { viewKey: 'web-1-1', scope: sWeb.scope },
+    view: { viewKey: 'web-1-1', scope: sWeb.scope },
   });
   const firstWeb = webState.applyScopeChange(
     { scope: sWeb.scope, viewKey: 'web-1-1', retained: false, reason: 'connected' },
@@ -293,9 +302,12 @@ test('same-tick nimi:scope-change + nimi:state-change stays consistent on Hosted
   // Same-tick transient disconnect: scope-change + state-change both preserve draft & view.
   sWeb.controller.abort();
   const webRecoverSnap = makeSnapshot({
+    webView: null,
+    pendingRevocation: false,
+    revoked: false,
     identity: { status: 'signed-in', user: null, viewKey: 'identity-1', signal: new AbortController().signal },
     runtime: { status: 'recovering' },
-    webView: { viewKey: 'web-1-1', scope: null },
+    view: { viewKey: 'web-1-1', scope: null },
   });
   webState.applyScopeChange(
     { scope: null, viewKey: 'web-1-1', retained: true, reason: 'transient-disconnect' },
@@ -306,13 +318,16 @@ test('same-tick nimi:scope-change + nimi:state-change stays consistent on Hosted
   assert.equal(webState.hasKitchenView, true);
   assert.equal(webState.draft, 'Keep this draft');
 
-  // Desktop (webView === null): scope-change + same-tick state-change must agree on connection-* key.
+  // Desktop (scope-backed view): scope-change + same-tick state-change must agree on connection-* key.
   const desktopState = new KitchenSessionState();
   const sDesk = fakeScope('connection-9');
   const deskSnap = makeSnapshot({
+    webView: null,
+    pendingRevocation: false,
+    revoked: false,
     identity: { status: 'signed-in', user: null, viewKey: 'identity-9', signal: new AbortController().signal },
     runtime: { status: 'connected', scope: sDesk.scope },
-    webView: null,
+    view: { viewKey: sDesk.scope.viewKey, scope: sDesk.scope },
   });
   assert.equal(
     desktopState.applyScopeChange(
@@ -329,16 +344,16 @@ test('same-tick nimi:scope-change + nimi:state-change stays consistent on Hosted
   assert.equal(desktopState.draft, 'Desktop draft');
 });
 
-test('pendingRevocation and all 6 @nimiplatform/app-shell@0.27.0 revocation codes are checked first and latch revocation', () => {
-  assert.deepEqual([...REVOCATION_REASON_CODES].sort(), [...EXPECTED_SIX_REVOCATION_CODES].sort());
-  assert.deepEqual([...DESKTOP_REVOCATION_REASON_CODES].sort(), [...EXPECTED_SIX_REVOCATION_CODES].sort());
+test('Shell revocation are checked first and latch revocation', () => {
 
-  // 1. pendingRevocation takes precedence even when runtime.reason === 'signed-out' or webView is retained.
+  // 1. revoked takes precedence even when runtime.reason === 'signed-out' or view is retained.
   const pendingSnap = makeSnapshot({
+    webView: null,
+    pendingRevocation: false,
     identity: { status: 'signed-out' },
     runtime: { status: 'disconnected', reason: 'signed-out' },
-    pendingRevocation: true,
-    webView: { viewKey: 'web-1-1', scope: null },
+    revoked: true,
+    view: { viewKey: 'web-1-1', scope: null },
   });
   assert.equal(isRevocationSnapshot(pendingSnap), true);
   assert.equal(isExplicitSignedOutSnapshot(pendingSnap), false);
@@ -357,7 +372,7 @@ test('pendingRevocation and all 6 @nimiplatform/app-shell@0.27.0 revocation code
   assert.equal(state.target, null);
   assert.equal(state.canWrite(s.scope, 'web-1-1', 'kitchen-a', 'import'), false);
 
-  // 2. All 6 revocation reason codes latch revocation & clear private state even when webView is still present.
+  // 2. Shell revocation latch revocation & clear private state even when view is still present.
   for (const code of EXPECTED_SIX_REVOCATION_CODES) {
     const st = new KitchenSessionState();
     const sc = fakeScope('connection-1');
@@ -365,11 +380,13 @@ test('pendingRevocation and all 6 @nimiplatform/app-shell@0.27.0 revocation code
     st.reconcileTarget(sc.scope, 'web-1-1', fullTarget('kitchen-a'));
     st.setDraft(`Draft before ${code}`);
     const revSnap = makeSnapshot({
+      webView: null,
+      pendingRevocation: false,
       identity: { status: 'signed-in', user: null, viewKey: 'identity-1', signal: new AbortController().signal },
       runtime: { status: 'recovering' },
       issue: { area: 'runtime', message: 'Revoked', reasonCode: code },
-      pendingRevocation: false,
-      webView: { viewKey: 'web-1-1', scope: null },
+      revoked: true,
+      view: { viewKey: 'web-1-1', scope: null },
     });
     const res = st.applyStateChange(revSnap);
     assert.equal(res.cleared, true, code);
@@ -393,20 +410,25 @@ test('nimi:state-change-only explicit signed-out after manual-disconnect or revo
   assert.equal(state.revoked, true);
   assert.equal(state.draft, '');
   state.applyStateChange(makeSnapshot({
+    webView: null,
+    pendingRevocation: false,
+    view: null,
     identity: { status: 'signed-out' },
     runtime: { status: 'disconnected' },
-    pendingRevocation: false,
+    revoked: false,
   }));
   // Still latched because it was NOT an explicit signed-out.
   assert.equal(state.revoked, true);
 
   // Now user explicitly signs out -> nimi:state-change ONLY (scope was already null, viewKey already null).
   const explicitSignOut = makeSnapshot({
+    webView: null,
+    pendingRevocation: false,
     identity: { status: 'signed-out' },
     runtime: { status: 'disconnected', reason: 'signed-out' },
-    pendingRevocation: false,
+    revoked: false,
     issue: null,
-    webView: null,
+    view: null,
   });
   const afterSignOut = state.applyStateChange(explicitSignOut);
   assert.equal(afterSignOut.cleared, true);
@@ -427,7 +449,7 @@ test('nimi:state-change-only explicit signed-out after manual-disconnect or revo
   assert.equal(state.hasKitchenView, false);
 });
 
-test('Desktop shell lifecycle keeps webView=null consistent across scope-change + state-change and enforces revocation/sign-out', () => {
+test('Desktop shell lifecycle keeps view=null consistent across scope-change + state-change and enforces revocation/sign-out', () => {
   let refreshes = 0;
   let resets = 0;
   const lifecycle = createDesktopShellLifecycle({
@@ -437,15 +459,18 @@ test('Desktop shell lifecycle keeps webView=null consistent across scope-change 
 
   const s1 = fakeScope('connection-1').scope;
   const deskConnected = makeSnapshot({
+    webView: null,
+    pendingRevocation: false,
+    revoked: false,
     identity: { status: 'signed-in', user: null, viewKey: 'identity-1', signal: new AbortController().signal },
     runtime: { status: 'connected', scope: s1 },
-    webView: null,
+    view: { viewKey: s1.viewKey, scope: s1 },
   });
   lifecycle.onScopeChange(
     { scope: s1, viewKey: 'connection-1', retained: false, reason: 'connected' },
     deskConnected,
   );
-  // Same-tick nimi:state-change on Desktop (webView === null) must NOT double-refresh or reset.
+  // Same-tick nimi:state-change on Desktop (scope-backed view) must NOT double-refresh or reset.
   lifecycle.onStateChange(deskConnected);
   assert.equal(refreshes, 1);
   assert.equal(resets, 0);
@@ -455,11 +480,14 @@ test('Desktop shell lifecycle keeps webView=null consistent across scope-change 
   lifecycle.onSlotChange('main', s1);
   assert.equal(refreshes, 2);
 
-  // Revocation via state-change (all 6 codes + pendingRevocation) latches revoked & resets group cache.
+  // Revocation via state-change (all 6 codes + revoked) latches revoked & resets group cache.
   lifecycle.onStateChange(makeSnapshot({
+    webView: null,
+    pendingRevocation: false,
+    view: null,
     identity: { status: 'signed-out' },
     runtime: { status: 'disconnected', reason: 'signed-out' },
-    pendingRevocation: true,
+    revoked: true,
     issue: { area: 'runtime', message: 'Paused', reasonCode: 'RUNTIME_CLIENT_SOURCE_PAUSED' },
   }));
   assert.equal(lifecycle.revoked, true);
@@ -473,9 +501,12 @@ test('Desktop shell lifecycle keeps webView=null consistent across scope-change 
 
   // nimi:state-change-only explicit signed-out clears revocation latch and resets cleanly.
   lifecycle.onStateChange(makeSnapshot({
+    webView: null,
+    pendingRevocation: false,
+    view: null,
     identity: { status: 'signed-out' },
     runtime: { status: 'disconnected', reason: 'signed-out' },
-    pendingRevocation: false,
+    revoked: false,
     issue: null,
   }));
   assert.equal(lifecycle.revoked, false);
