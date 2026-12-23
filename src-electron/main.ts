@@ -50,7 +50,7 @@ if (process.platform === 'win32') {
   app.setAppUserModelId(IS_PRODUCTION_BUNDLE ? NATIVE_BUNDLE_IDENTIFIER : `ai.nimi.dev.apps.${APP_ID}`);
 }
 const chromeHost = createNimiElectronAppChromeHost({
-  metadata: { name: "Mealie", version: "3.31.3" },
+  metadata: { name: "Mealie", version: app.getVersion() },
   allowedRendererUrls, app, titleBarStyle: 'native',
   menu: { buildFromTemplate: template => Menu.buildFromTemplate(template as Electron.MenuItemConstructorOptions[]), setApplicationMenu: menu => Menu.setApplicationMenu(menu as Electron.Menu | null) },
 });
