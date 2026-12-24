@@ -1,3 +1,9 @@
+> **Independent Nimi adaptation** of [mealie-recipes/mealie](https://github.com/mealie-recipes/mealie)
+>
+> Nimi maintains this unofficial fork. No upstream endorsement is implied. [Report issues with this version to Nimi](https://github.com/nimiplatform/mealie/issues).
+>
+> Upstream maintainers are welcome to take over the integration. We honor requests to remove it even when the license allows continued use. [Adaptation policy](https://github.com/nimiplatform/nimi/blob/main/OPEN_SOURCE_ADAPTATIONS.md) · [ecosystem@nimi.ai](mailto:ecosystem@nimi.ai)
+
 [![Latest Release][latest-release-shield]][latest-release-url]
 [![Contributors][contributors-shield]][contributors-url]
 [![Stargazers][stars-shield]][stars-url]
@@ -26,7 +32,7 @@
     <br />
     <a href="https://demo.mealie.io/">View Demo</a>
     ·
-    <a href="https://github.com/mealie-recipes/mealie/issues">Report Bug</a>
+    <a href="https://github.com/nimiplatform/mealie/issues">Report a Nimi issue</a> · <a href="https://github.com/mealie-recipes/mealie/issues">Report an upstream bug</a>
     ·
     <a href="https://github.com/mealie-recipes/mealie/pkgs/container/mealie">GitHub Container Registry</a>
 </p>
