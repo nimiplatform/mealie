@@ -47,7 +47,7 @@
     "electron": "45.8.2",
     "esbuild": "^0.28.2",
     "vite": "^8.3.8",
-    "@nimiplatform/app-tools": "^0.18.1",
+    "@nimiplatform/app-tools": "^0.18.4",
     "@nimiplatform/nimi-coding": "^0.7.1"
   }
 }
